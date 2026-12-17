@@ -78,11 +78,13 @@ public final class EchoRockBlock extends Block {
                 && !state.getValue(LIT) && !level.getBlockTicks().hasScheduledTick(pos, this);
     }
 
-    /** 单独敲响一块回声岩，供投掷物探测落点使用。 */
-    public void ring(ServerLevel level, BlockPos pos, BlockState state) {
-        if (!state.getValue(LIT) && !level.getBlockTicks().hasScheduledTick(pos, this)) {
-            level.scheduleTick(pos, this, 1);
+    /** 为落点附近的一块回声岩安排声光回应，成功安排时返回 true。 */
+    public boolean ring(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.getValue(LIT) || level.getBlockTicks().hasScheduledTick(pos, this)) {
+            return false;
         }
+        level.scheduleTick(pos, this, 1);
+        return true;
     }
 
     @Override
