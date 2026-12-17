@@ -12,11 +12,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.material.Fluids;
+import org.yfao.block.CocoonSignBlock;
+import org.yfao.registry.CocoonSigns;
 
 /** 每个生成区块执行一次；逐列核对地表群系，边缘不向相邻群系铺麦。 */
 final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
@@ -31,6 +34,8 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
         FieldLayout layout = new FieldLayout(level.getSeed());
         RandomSource random = context.random();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos sign = null;
+        Direction initial = Direction.EAST;
         boolean placed = false;
         for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
             FieldLayout.Row row = layout.at(z);
@@ -63,6 +68,11 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
                     }
                 } else if (across == 6 && Math.abs(row.along()) == 1) {
                     setBlock(level, pos, Blocks.CORNFLOWER.defaultBlockState());
+                } else if (row.signSite(across)) {
+                    sign = pos.immutable();
+                    initial = row.side() < 0 ? Direction.EAST : Direction.WEST;
+                } else if (row.keepClear(across)) {
+                    continue;
                 } else if (!row.furrow(x) && random.nextInt(12) != 0) {
                     DoublePlantBlock.placeAt(level, CocoonWorldgen.TALL_WHEAT.get().defaultBlockState(),
                             pos, Block.UPDATE_CLIENTS);
@@ -71,7 +81,29 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
+        if (sign != null) {
+            placeSign(level, sign, initial);
+        }
         return placed;
+    }
+
+    // 等铺路结束再看坡高。只在空地立柱，水平扫过的九格内不能有障碍。
+    private void placeSign(WorldGenLevel level, BlockPos base, Direction initial) {
+        if (!level.isEmptyBlock(base)) {
+            return;
+        }
+        BlockPos board = base.above();
+        for (BlockPos pos : BlockPos.betweenClosed(board.offset(-1, 0, -1), board.offset(1, 0, 1))) {
+            if (!level.isEmptyBlock(pos)) {
+                return;
+            }
+        }
+        BlockState post = CocoonSigns.SIGN.get().defaultBlockState();
+        if (post.canSurvive(level, base)) {
+            level.setBlock(base, post, Block.UPDATE_CLIENTS);
+            level.setBlock(board, post.setValue(CocoonSignBlock.HALF, DoubleBlockHalf.UPPER)
+                    .setValue(CocoonSignBlock.FACING, initial), Block.UPDATE_CLIENTS);
+        }
     }
 
     private static boolean isRoadBase(BlockState ground) {

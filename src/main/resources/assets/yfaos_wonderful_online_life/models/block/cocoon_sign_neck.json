@@ -1,0 +1,19 @@
+{
+  "textures": {
+    "wood": "yfaos_wonderful_online_life:block/cocoon_sign_post",
+    "particle": "#wood"
+  },
+  "elements": [
+    {
+      "from": [7, 0, 7], "to": [9, 6.5, 9],
+      "faces": {
+        "north": { "texture": "#wood", "uv": [0, 0, 2, 6.5] },
+        "east":  { "texture": "#wood", "uv": [2, 0, 4, 6.5] },
+        "south": { "texture": "#wood", "uv": [4, 0, 6, 6.5] },
+        "west":  { "texture": "#wood", "uv": [6, 0, 8, 6.5] },
+        "up":    { "texture": "#wood", "uv": [8, 0, 10, 2] },
+        "down":  { "texture": "#wood", "uv": [8, 2, 10, 4] }
+      }
+    }
+  ]
+}

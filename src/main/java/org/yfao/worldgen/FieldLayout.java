@@ -34,6 +34,22 @@ final class FieldLayout {
             return centered(x - origin) * side;
         }
 
+        // 路口在区块中央，牌与留白都在同一区块；避开弯道中心和泉边的田埂。
+        int signAcross() {
+            return side < 0 ? 2 : 1;
+        }
+
+        boolean signSite(int across) {
+            return along == -side && across == signAcross();
+        }
+
+        boolean keepClear(int across) {
+            boolean sweep = Math.abs(along + side) <= 1 && Math.abs(across - signAcross()) <= 1;
+            // 给路口到对面矢车菊的视线让出窄缝，保留远处的遮挡。
+            boolean sight = along == side && across >= signAcross() && across <= 5;
+            return sweep || sight;
+        }
+
         // 麦垄随主路一起偏移；沿世界坐标连续排布，避免露出贯穿整片麦田的南北直线。
         boolean furrow(int x) {
             return Math.floorMod(x - origin - side * bend, 5) == 0;
