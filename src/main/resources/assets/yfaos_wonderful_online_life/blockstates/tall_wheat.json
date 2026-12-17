@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "yfaos_wonderful_online_life:block/tall_wheat_lower"
+    },
+    "half=upper": {
+      "model": "yfaos_wonderful_online_life:block/tall_wheat_upper"
+    }
+  }
+}
