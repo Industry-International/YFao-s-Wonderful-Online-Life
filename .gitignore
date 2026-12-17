@@ -1,21 +1,54 @@
-# MacOS DS_Store files
-.DS_Store
+# Gradle 构建、编译输出与本地 Maven 发布仓库
+/.gradle/
+/build/
+/out/
+/bin/
+/repo/
+*.class
+*.jar
+!/gradle/wrapper/gradle-wrapper.jar
 
-# Gradle cache folder
-.gradle
-
-# Gradle build folder
-build
-
-# IntelliJ
-out/
-.idea
-*.iml
-# mpeltonen/sbt-idea plugin
-.idea_modules/
-
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# NeoForge：运行环境与数据生成缓存，生成的资源本身需要提交
+/run/
+/runs/
+/run-data/
+/runData/
+/logs/
+/crash-reports/
+/src/generated/resources/.cache/
+*.log
 hs_err_pid*
+replay_pid*
+*.hprof
 
-# Common working directory
-run
+# IntelliJ IDEA、VS Code 和 Eclipse 的本地配置
+/.idea/
+/.idea_modules/
+*.iml
+*.ipr
+*.iws
+/.vscode/
+/.settings/
+/.classpath
+/.project
+/.factorypath
+
+# 个人配置与签名文件；共享 Gradle 属性和环境变量示例保留在版本库
+/local.properties
+.env
+.env.*
+!.env.example
+!.env.template
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+
+# 系统与编辑器临时文件
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*~

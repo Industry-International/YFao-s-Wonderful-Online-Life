@@ -1,0 +1,50 @@
+name: Gitignore 检查
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gitignore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: 检查已跟踪文件是否命中仓库忽略规则
+        shell: bash
+        run: |
+          paths=$(git -c core.quotePath=false ls-files --cached --ignored --exclude-per-directory=.gitignore)
+          if [[ -n "$paths" ]]; then
+            echo "::error::以下文件已被跟踪但命中 .gitignore，请检查规则或取消跟踪本地文件。"
+            printf '%s\n' "$paths" | sed 's/^/  - /'
+            exit 1
+          fi
+
+      - name: 验证构建缓存与共享资源的忽略规则
+        shell: bash
+        run: |
+          for path in .gradle/cache build/libs/example.jar repo/local.pom run/options.txt .idea/workspace.xml .env.local src/generated/resources/.cache/index; do
+            if ! git check-ignore --no-index -q -- "$path"; then
+              echo "::error::应当忽略的本地文件：$path"
+              exit 1
+            fi
+          done
+
+          for path in gradle/wrapper/gradle-wrapper.jar gradle.properties .env.example src/main/java/org/yfao/wol.java src/generated/resources/data/example/recipe/test.json; do
+            if git check-ignore --no-index -q -- "$path"; then
+              echo "::error::应当保留的项目文件：$path"
+              exit 1
+            else
+              status=$?
+              if [[ "$status" != 1 ]]; then exit "$status"; fi
+            fi
+          done
