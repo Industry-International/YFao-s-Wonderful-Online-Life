@@ -35,6 +35,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import org.yfao.registry.ModBlocks;
 import org.yfao.registry.EchoStoneRegistry;
+import org.yfao.registry.CocoonSigns;
+import org.yfao.worldgen.CocoonWorldgen;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
 @Mod(wol.MODID)
@@ -72,6 +74,8 @@ public class wol {
     // The constructor for the mod class is the first code that is run when your mod is loaded.
     // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
     public wol(IEventBus modEventBus, ModContainer modContainer) {
+        CocoonWorldgen.register(modEventBus);
+        CocoonSigns.register(modEventBus);
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
 

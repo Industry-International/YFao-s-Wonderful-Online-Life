@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>信息茧房 · 麦田漫游</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#fbf4df;color:#303d30;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main {width:min(1100px,94%);margin:clamp(14px,4vh,50px) auto}
+header,nav,footer,.controls {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,nav,footer {justify-content:space-between}
+h1 {font:900 clamp(25px,3.3vw,42px)/1.25 "Songti SC",SimSun,serif;letter-spacing:.1em;margin:0}
+small,footer {font-size:14px;color:#626748}
+button {color:inherit;font:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:not(#post) {border-radius:8px;padding:8px 15px;font-weight:600}
+button:not(#post):hover {background:#eadfbf}
+button:focus-visible {outline:3px solid #0088c8;outline-offset:3px}
+#next,#enter {background:#264d3c;color:#fff8da}
+#next:hover,#enter:hover {background:#386954}
+#start,#side,#sound {box-shadow:inset 0 0 0 1px #c2ba95;font-size:14px}
+article {margin:20px 0 12px;background:#fffbee;border:2px solid #3b402c;box-shadow:0 5px #dfd6b6;border-radius:13px;overflow:hidden}
+#scene {position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;background:#92d5df}
+canvas {width:100%;display:block;image-rendering:pixelated}
+#post {position:absolute;left:50%;bottom:2.5%;translate:-50% 0;width:25%;height:44%;padding:0;display:grid;place-items:center}
+#post[hidden] {display:none}
+#post::before {content:"";background:#996033;box-shadow:inset -.6cqw 0 #683924,inset .3cqw 0 #cb873c;border:.24cqw solid #4f341f;position:absolute;width:1.8cqw;height:80%;bottom:0}
+#bolt {width:14.6cqw;position:absolute;top:0;filter:drop-shadow(0 .5cqw 0 #51260950);overflow:visible}
+#vane {transform-origin:0 0;animation:breeze 5.6s ease-in-out infinite}
+@keyframes breeze {
+  0%,42%,100% {transform:rotate(0)}
+  15% {transform:rotate(1.8deg)}
+  28% {transform:rotate(-.8deg)}
+  70% {transform:rotate(-2.1deg)}
+  83% {transform:rotate(.7deg)}
+}
+#post[aria-busy="true"] #vane {animation:none}
+@media (prefers-reduced-motion:reduce) {#vane {animation:none}}
+#post:hover #bolt,#post:focus-visible #bolt {filter:drop-shadow(0 0 .4cqw #fffbc6) brightness(1.13)}
+#board {font-size:clamp(11px,1.75cqw,21px);font-weight:800;letter-spacing:.05em;line-height:1.6;color:#432812;background:#ffd477;box-shadow:inset 0 -.45cqw #da9242,0 .3cqw #4a3027;border:.3cqw solid #51301a;position:absolute;bottom:6%;padding:.1cqw .8cqw .35cqw;white-space:nowrap}
+#place {position:absolute;top:5%;left:2.8%;color:#fff8d7;background:#163628dc;font-size:clamp(12px,1.4cqw,16px);padding:.22em .88em;border-radius:4px;letter-spacing:.1em}
+nav {min-height:86px;padding:17px 2.6%;border-top:2px solid #403d27}
+#story {flex:1 1 300px;margin:0}
+footer {padding:5px 0}
+@media (max-width:650px) {nav {justify-content:center;font-size:14px} header .controls {gap:6px} button:not(#post) {padding:7px 10px} #scene canvas {width:132%;margin-left:-16%} #post {width:34%} #bolt {width:19cqw} #story {text-align:center} #board {font-size:2.9cqw;bottom:2%}}
+</style>
+<main>
+  <header>
+    <h1>信息茧房</h1>
+    <div class="controls" aria-label="重新出发">
+      <small>重新出发</small>
+      <button id="start">从大路走</button>
+      <button id="side">侧面进入</button>
+    </div>
+  </header>
+  <article>
+    <div id="scene">
+      <canvas width="384" height="188" aria-label="麦田里的岔路"></canvas>
+      <span id="place"></span>
+      <button id="post" aria-label="转动路标">
+        <svg id="bolt" viewBox="-34 -34 68 68" aria-hidden="true">
+          <g id="vane">
+            <path fill="#995a30" stroke="#482c20" stroke-width="2" d="M-29-8H13V-15L32 0 13 15V8H-29Z"/>
+            <path fill="#d99d51" d="M-28-7H14V-13L30 0 14 11V6H-28Z"/>
+            <path fill="#f5cc81" d="M-28-7H14V-13L30 0 15-9V-5H-28Z"/>
+            <path fill="#a96938" d="M-12 3H-7V4H-12ZM9-4H17V-3H9ZM18 3H22V4H18ZM-26 0H-23V1H-26Z"/>
+            <path fill="#3274b0" stroke="#f3edbf" stroke-width=".8" d="M-21-6h4v3h3v-1h1v5h-3v4h-3V3h-1v2h-3V1h-2v-5h1v1h3Z"/>
+            <path fill="#96d8f5" d="M-20-5h2v3h-2ZM-24-2h3v2h-3ZM-17-2h3v2h-3Z"/>
+            <path fill="#ffdf59" d="M-21-2H-17V2H-21Z"/>
+          </g>
+          <circle r="6" fill="#543521"/><circle r="4" fill="#d7b984"/><path d="M-2 0H2" stroke="#6c4a28" stroke-width="2"/>
+        </svg>
+        <span id="board"></span>
+
+      </button>
+    </div>
+    <nav aria-label="沿路探索">
+      <p id="story" role="status"></p>
+      <div class="controls">
+        <button id="prev">← 回头看</button>
+        <button id="next">沿路前行 →</button>
+        <button id="enter" hidden>走进岔道 ↗</button>
+      </div>
+    </nav>
+  </article>
+  <footer>
+    <span>找一处和这里不一样的风景。</span>
+    <a href="cocoon-sign-3d.html">绕到木牌背面看 ↗</a>
+    <button id="sound" aria-pressed="false">声音：关</button>
+  </footer>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const labels = ['附近的麦田', '为你精选', '探索全新风景'];
+const directions = ['东','南','西','北'];
+const post = el('post');
+let stops, station, view, motion;
+let rotation, queued = 0;
+const bolt = el('bolt');
+const rect = (x,y,w,h,c) => {
+  ctx.fillStyle = c;
+  ctx.fillRect(Math.round(x),Math.round(y),w,h);
+};
+
+function sky() {
+  rect(0,0,384,188,'#8ccfdf');
+  rect(0,32,384,43,'#b2e1de');
+  rect(0,49,384,25,'#f7ecb0');
+  rect(299,12,18,24,'#fff5c3');
+  rect(296,15,24,18,'#fff5c3');
+  for (const [x,y] of [[10,33],[115,13],[157,24],[244,33],[330,19]]) {
+    rect(x,y,39,4,'#fff7d7'); rect(x+8,y-4,24,5,'#fff7d7'); rect(x+14,y-7,12,4,'#fff7d7');
+  }
+  for (let x=0;x<384;x+=4) {
+    rect(x,52+9*Math.sin(x/25)+5*Math.cos(x/11),4,32,'#79ae94');
+    rect(x,63+4*Math.cos(x/12)+7*Math.sin(x/39),4,28,'#528a70');
+  }
+}
+
+// 固定纹理让不同地点共享同样的田埂和树影。
+function grain(x,y) {
+  const v = Math.sin(14*x + 73*y)*7364;
+  return v-Math.floor(v);
+}
+function patch(x,y,w,h,base,light,dark) {
+  rect(x,y,w,h,base);
+  for(let i=0;i<w*h/36;i++) {
+    const a=grain(i,x), b=grain(y,i);
+    rect(x+a*(w-4),y+b*(h-2),2+i%3,1,i%2 ? light : dark);
+  }
+}
+function tree(x,y,s) {
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  rect(-2,-19,5,20,'#6b4027');rect(-2,-15,2,15,'#a06732');
+  rect(-11,-28,22,16,'#224f3c');rect(-15,-25,30,9,'#317048');
+  rect(-12,-31,22,12,'#579646');rect(-7,-36,13,9,'#83af40');
+  rect(-13,-29,7,4,'#8dbc46');rect(2,-26,8,4,'#6ea643');
+  ctx.restore();
+}
+// 花冠后排、前排和花蕊分开画。浅色瓣尖勾出与箭尾相同的轮廓。
+const bloom = [
+  '    llh    ',
+  ' l  hhb  l ',
+  'lhh bhb hhl',
+  ' hhbdbdbhh ',
+  '  bdyyydb  ',
+  'lhhdygydbhl',
+  ' hhbbdbbhh ',
+  '  dbhbhbd  ',
+  '   lhbhl   ',
+  '   bd db   '
+];
+const petal = {l:'#c5ecf3',h:'#76baf0',b:'#397ac4',d:'#254d94',y:'#ffe391',g:'#c48d33'};
+function flower(x,y) {
+  rect(x,y+2,1,9,'#335d3a');
+  rect(x-4,y+6,3,2,'#42733b');rect(x-2,y+7,2,2,'#385c36');
+  rect(x-4,y+6,2,1,'#8ba849');
+  rect(x+1,y+5,3,2,'#568444');rect(x+3,y+4,2,2,'#82a944');
+  bloom.forEach((row,j)=>{
+    for(let i=0;i<row.length;i++)if(row[i]!==' ')rect(x+i-5,y+j-5,1,1,petal[row[i]]);
+  });
+}
+function wheelHouse(x) {
+  ctx.save();ctx.translate(x,0);
+  rect(-24,72,42,28,'#965632');rect(-21,72,32,24,'#ffdfa0');
+  for(let i=-22;i<18;i+=11)rect(i,72,3,27,'#824529');
+  rect(-17,79,5,8,'#364952');rect(-6,79,5,8,'#364952');
+  for(let i=0;i<10;i++) {
+    rect(-30+i*2,72-2*i,54-4*i,3,'#923e21');
+    rect(-30+i*2,71-2*i,50-4*i,1,'#d86b36');
+  }
+  rect(-9,51,11,4,'#793620');
+  for(let i=0;i<20;i++)rect(9-i,99+i,21+i,1,'#4096a6');
+  rect(6,106,14,1,'#a6f1e0');rect(13,113,13,1,'#a6f1e0');
+  ctx.translate(19,88);
+  for(let i=0;i<12;i++) {
+    ctx.rotate(Math.PI/6);
+    rect(-2,0,4,15,'#654126');rect(-5,12,10,5,'#512c21');rect(-4,12,8,3,'#bf803b');
+  }
+  rect(-4,-4,8,8,'#482e23');rect(-2,-2,4,4,'#e3ad50');
+  ctx.restore();
+}
+function harvest(x) {
+  for(const [dx,dy] of [[0,0],[15,1],[7,-11]]) {
+    patch(x+dx,102+dy,14,12,'#e49d2b','#ffdf5d','#b26a20');
+    rect(x+dx+2,102+dy,2,12,'#a14b24');rect(x+dx+10,102+dy,2,12,'#a14b24');
+    rect(x+dx,113+dy,14,1,'#915123');
+  }
+  ctx.save();ctx.translate(x+42,96);
+  rect(-2,-5,4,21,'#834825');rect(-13,-4,26,3,'#804522');
+  rect(-7,-5,15,12,'#42535d');rect(-10,-5,20,4,'#ac4427');rect(3,-3,3,6,'#db6223');
+  ctx.rotate(.21);
+  rect(-7,-17,14,13,'#9b4018');rect(-6,-17,12,11,'#ed791f');rect(-4,-17,3,10,'#ffab28');
+  rect(-4,-14,3,3,'#402616');rect(2,-14,3,3,'#402616');rect(-2,-9,6,1,'#402616');
+  rect(-11,-19,22,3,'#a85f21');rect(-6,-23,12,5,'#eda932');
+  ctx.restore();
+}
+function wheatWall(x) {
+  for(let i=0;i<41;i++) {
+    const h=27+Math.floor(grain(i,4)*6);
+    rect(x+i,120-h,1,h,i%2?'#808039':'#a69553');
+    rect(x+i,120-h,1,11,i%3?'#dcbb65':'#cdb159');
+    if(i%3===0)rect(x+i-1,126-h,3,3,'#ead18a');
+  }
+  rect(x,115,41,5,'#787637');
+  rect(x,96,41,3,'#a69553');
+}
+function road(gap) {
+  sky();
+  for(let i=0;i<15;i++)tree(25*i,80,0.3+grain(i,3)*.4);
+  patch(0,78,384,110,'#cdb159','#e2c675','#a69553');
+  patch(0,117,384,26,'#e5ba77','#ffdd97','#c79250');
+  for(const y of [118,141])rect(0,y,384,1,'#b57e33');
+  for(let x=1;x<384;x+=3) {
+    const y=148+grain(x,6)*14;
+    rect(x,y+9,1,35,'#808039');
+    rect(x-1,y+2,3,9,'#a69553');rect(x,y,1,9,'#ead18a');
+    for(let j=0;j<4;j++)rect(x+(j%2?-1:0),y+j*2+2,2,2,j%2?'#dcbb65':'#edd593');
+    rect(x-1,y+16,2,3,'#8a8636');rect(x+1,y+14,2,3,'#a69553');
+    rect(x,y+24,2,10,'#dcbb65');
+  }
+  if(view==='look') {
+    for(const x of [85,253]) {wheelHouse(x);harvest(x+36)}
+    return;
+  }
+  wheelHouse(83);harvest(260);
+  tree(186,85,.8);tree(203,82,.72);
+  if(gap>0) {
+    rect(173,84,38,12,'#48c5ca');rect(180,88,13,1,'#fffcc0');
+    for(let i=0;i<25;i++)rect(186-i/2,94+i,12+i,1,'#f9dc99');
+  }
+  wheatWall(151-gap*21);wheatWall(192+gap*21);
+  flower(185-gap*21,100);flower(199+gap*21,98);
+  flower(174-gap*21,110);flower(210+gap*21,110);
+}
+function spring() {
+  sky();
+  patch(0,67,384,45,'#cdb159','#ead18a','#a69553');
+  rect(0,81,384,6,'#ffdc94');
+  patch(0,102,384,86,'#6da34b','#c1d955','#457b40');
+  for(let i=0;i<14;i++) {
+    tree(20+i*8,109+grain(i,3)*30,1+grain(i,2)*1.5);
+    tree(365-i*8,105+grain(i,4)*37,1+grain(i,5)*1.4);
+  }
+  for(let i=0;i<98;i++)rect(190-i*.9,90+i,5+Math.floor(i*.52),1,'#eec380');
+  for(let i=0;i<12;i++) {
+    const w=Math.round(88*Math.sqrt(1-((i-5.5)/6)**2));
+    rect(229-w-5,112+i*5,w*2+10,10,'#bed663');
+    rect(229-w,111+i*5,w*2,7,i<2||i>9?'#66d7c4':'#2caaad');
+  }
+  for(let i=0;i<26;i++)rect(173+grain(i,2)*102,123+grain(i,5)*33,4+i%8,1,'#b5f8df');
+  for(const [x,y] of [[101,149],[109,155],[145,115],[262,110],[292,167],[88,163]])flower(x,y);
+}
+function draw(gap) {
+  if(view==='spring')spring();
+  else road(gap);
+}
+function show(message,opening=false) {
+  cancelAnimationFrame(motion);
+  const state=stops[station], atPost=view==='road', dir=directions[state.turn];
+  el('place').textContent=['西段','中段','东段'][station]+'  ·  '+({road:'推荐路口',look:'回望大路',spring:'林间清泉'})[view];
+  el('story').textContent=message;
+  post.hidden=!atPost;
+  el('board').textContent=labels[station];
+  post.setAttribute('aria-label',labels[station]+'，箭头朝'+dir+'，转动路标');
+  bolt.style.transform='rotate('+state.turn*90+'deg)';
+  el('enter').hidden=!atPost||!state.open;
+  el('prev').textContent=atPost?'← 回头看':'回到路口';
+  el('next').hidden=view==='spring'||(view==='look'&&station===0);
+  el('next').textContent=atPost?(station===2?'沿路返回西段 →':'沿路前行 →'):'走回上一站';
+  canvas.setAttribute('aria-label',view==='spring'?'林间清泉，身后大路绕过水边':view==='look'?'两架相同的水车，两只歪头稻草人':
+    '麦田、水车、三捆干草和歪头稻草人。蓝花在木牌箭尾和北面的麦墙上。'+(state.open?'岔道已经打开。':''));
+  if(opening&&!reduced.matches) {
+    const start=performance.now();
+    const split=now=>{
+      const gap=Math.min(1,Math.max(0,(now-start)/500));
+      draw(gap);
+      if(gap<1)motion=requestAnimationFrame(split);
+    };
+    split(start);
+  } else draw(state.open?1:0);
+  mixAmbience();
+}
+function stopTurning() {
+  queued=0;
+  rotation?.cancel();
+  rotation=null;
+  post.removeAttribute('aria-busy');
+}
+function arrive(index,side=false) {
+  stopTurning();
+  station=index;view='road';
+  show(stops[index].open?'岔道还在，泉水从林子里流过。':side?'你从田埂上来。眼前的麦墙缝里，几朵蓝花正在摇晃。':
+    ['麦浪一层叠一层，远处传来水声。','大路又往前伸了一段。那只南瓜也歪着头。','木牌上写着新鲜的字。风从麦墙那边吹来。'][index]);
+}
+function start(index) {
+  stops=labels.map(()=>({turn:0,open:false}));
+  arrive(index,index===1);
+}
+function turn() {
+  if(view!=='road')return;
+  if(rotation) {
+    queued++;
+    return;
+  }
+  if(reduced.matches) {
+    latch();
+    return;
+  }
+  const start=stops[station].turn*90;
+  const sway=new DOMMatrix(getComputedStyle(el('vane')).transform).b;
+  const initial=Math.asin(sway)*180/Math.PI;
+  post.setAttribute('aria-busy','true');
+  // 每次只转一档，跨过北向时也始终顺时针。先蓄力，越过卡位后回落。
+  rotation=bolt.animate([[0,initial],[.13,-3],[.74,94],[.88,89],[1,90]].map(([offset,delta])=>({
+    offset, transform:'rotate('+(start+delta)+'deg)', easing:'ease-in-out'
+  })),{duration:500,fill:'forwards'});
+  rotation.onfinish=event=>{
+    if(event.target!==rotation)return;
+    rotation.cancel();
+    rotation=null;
+    latch();
+    if(reduced.matches) {
+      while(queued>0) {queued--;latch()}
+      post.removeAttribute('aria-busy');
+    } else if(queued>0) {
+      queued--;
+      turn();
+    } else post.removeAttribute('aria-busy');
+  };
+}
+function latch() {
+  const state=stops[station];
+  state.turn=(state.turn+1)%4;
+  const opening=state.turn===3&&!state.open;
+  if(opening)state.open=true;
+  if(sound&&sound.state==='running') {
+    const tap=sound.createOscillator(),vol=sound.createGain(),t=sound.currentTime;
+    tap.frequency.setValueAtTime(opening?700:370,t);
+    tap.frequency.exponentialRampToValueAtTime(135,t+.09);
+    vol.gain.setValueAtTime(.12,t);vol.gain.exponentialRampToValueAtTime(.001,t+.12);
+    tap.connect(vol).connect(sound.destination);tap.start();tap.stop(t+.13);
+  }
+  show(opening?'箭尖对准了蓝花。麦墙分开，露出一条湿漉漉的小径。':
+    '咔嗒。箭头朝'+directions[state.turn]+'。'+(state.open?'小径依旧畅通。':'麦墙里传来流水声。'),opening);
+}
+let sound, ambience;
+// 三条音轨只建一次。循环首尾交叉淡化，避免反复进出林泉时叠加声源。
+function layer(seconds, sample, cutoff) {
+  const hz=sound.sampleRate, size=Math.round(hz*seconds), join=Math.round(hz*.15);
+  const buffer=sound.createBuffer(1,size,hz);
+  const data=buffer.getChannelData(0);
+  for(let i=0;i<size+join;i++) {
+    const value=sample(i/hz,1/hz);
+    if(i<size)data[i]=value;
+    else {
+      const j=i-size, f=j/join;
+      data[j]=data[j]*f+value*(1-f);
+    }
+  }
+  const source=sound.createBufferSource(), filter=sound.createBiquadFilter(), volume=sound.createGain();
+  source.buffer=buffer;
+  source.loop=true;
+  filter.type='lowpass';
+  filter.frequency.value=cutoff;
+  volume.gain.value=0;
+  source.connect(filter).connect(volume).connect(sound.destination);
+  source.start();
+  return volume.gain;
+}
+function landscape() {
+  let wind=0, wash=0, phase=0, drop=0, pitch=0, next=0;
+  const noise=()=>Math.random()*2-1;
+  return {
+    wind:layer(11.7,t=>{
+      wind=.973*wind+.18*noise();
+      return wind*(.48+.19*Math.sin(1.1*t)+.14*Math.sin(2.83*t));
+    },700),
+    brook:layer(8.1,(t,dt)=>{
+      // 短促、不等距的气泡和细流底声。
+      if(t>=next) {
+        next=t+.03+Math.random()*.16;
+        pitch=480+1100*Math.random();
+        drop=.14+.28*Math.random();
+        phase=0;
+      }
+      phase+=2*Math.PI*pitch*dt;
+      pitch*=1+dt*3;
+      drop*=1-dt*40;
+      return .26*noise()+Math.sin(phase)*drop;
+    },3100),
+    waves:layer(13.2,t=>{
+      wash=.92*wash+.21*noise();
+      const surge=.5+.5*Math.sin(t*1.96+.55*Math.sin(.93*t));
+      return wash*(.09+.81*surge*surge);
+    },1450)
+  };
+}
+function mixAmbience() {
+  if(!ambience)return;
+  const near=view==='spring', gap=view==='road'&&stops[station].open;
+  const target={
+    wind: near ? .012 : .035,
+    brook: near ? .16 : gap ? .052 : view==='road' ? .012 : 0,
+    waves: near ? .073 : gap ? .009 : 0
+  };
+  for(const [name,gain] of Object.entries(ambience)) {
+    gain.setTargetAtTime(target[name],sound.currentTime,.33);
+  }
+}
+el('sound').onclick=async()=>{
+  if(!sound) {
+    sound=new AudioContext();
+    ambience=landscape();
+    mixAmbience();
+    await sound.resume();
+  } else if(sound.state==='running')await sound.suspend();
+  else await sound.resume();
+  const playing=sound.state==='running';
+  el('sound').setAttribute('aria-pressed',String(playing));
+  el('sound').textContent='声音：'+(playing?'开':'关');
+};
+post.onclick=turn;
+post.oncontextmenu=event=>{event.preventDefault();turn()};
+el('start').onclick=()=>start(0);
+el('side').onclick=()=>start(1);
+el('enter').onclick=()=>{
+  stopTurning();
+  view='spring';
+  show('林间有一汪清泉。回望大路，它恰好从这片树荫旁绕了过去。');
+  el('prev').focus({preventScroll:true});
+};
+el('prev').onclick=()=>{
+  if(view!=='road')arrive(station);
+  else {
+    stopTurning();
+    view='look';
+    show('隔着两片麦田，两架水车排在同一条路上。');
+  }
+};
+el('next').onclick=()=>arrive(view==='look'?station-1:(station+1)%3);
+start(0);
+</script>
+</html>

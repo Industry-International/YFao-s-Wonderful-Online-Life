@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/crop",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "crop": "yfaos_wonderful_online_life:block/tall_wheat_upper"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "half=lower": { "model": "yfaos_wonderful_online_life:block/cocoon_sign_post" },
+    "half=upper": { "model": "yfaos_wonderful_online_life:block/cocoon_sign_neck" }
+  }
+}

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>信息茧房 · 路牌试转</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf6e9;color:#293f35;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1060px,94%);margin:clamp(16px,4vh,48px) auto}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:18px}
+h1{font:900 clamp(27px,4vw,40px)/1.3 SimSun,serif;letter-spacing:.07em;margin:0}
+a{color:#436351;text-underline-offset:4px}
+a,footer{font-size:14px}
+article{border:2px solid #374231;border-radius:14px;overflow:hidden;box-shadow:0 5px #ded6bc;background:#fffcf3}
+#stage{position:relative;background:#b2dcd3}
+#scene{display:block;width:100%;aspect-ratio:2;image-rendering:pixelated;cursor:grab;touch-action:none;user-select:none}
+#scene:active{cursor:grabbing}
+button{font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation;color:inherit;border:none;border-radius:8px;padding:9px 14px;background:transparent}
+button:focus-visible,canvas:focus-visible{outline:3px solid #3796ad;outline-offset:-4px}
+button:hover{background:#efe8cf}
+button[aria-pressed=true]{background:#e0eadb;color:#214732}
+#turn{color:#fff9df;background:#22513f;width:170px;font-size:17px;box-shadow:inset 0 -3px #1b392d}
+#turn:hover{background:#34664f}
+#mapButton,#inset{position:absolute;right:14px;background:#183c31ed;color:#fff8dd;border-radius:7px}
+#mapButton{top:14px;font-size:14px;padding:7px 12px}
+#inset{top:61px;width:min(148px,29%);padding:6px;pointer-events:none}
+#status{position:absolute;top:14px;left:14px;background:#183c31d9;color:#fff7dc;padding:6px 12px;border-radius:7px;font-size:14px;pointer-events:none}
+.row{border-top:2px solid #374231;padding:15px 18px}
+nav{gap:4px;justify-content:flex-start;font-size:15px}
+footer{margin-top:18px;color:#536456;justify-content:flex-start}
+@media(max-width:760px){
+  #scene{aspect-ratio:1.2}
+  .row{flex-direction:column;padding:10px}
+  nav{justify-content:center;gap:0}
+  nav button{padding:9px 8px;font-size:14px}
+  #turn{width:100%}
+  #status,#mapButton{top:8px;font-size:12px;padding:5px 8px}
+  #mapButton,#inset{right:8px}#inset{top:46px;width:24%}#status{left:8px}
+}
+</style>
+<main>
+<header><h1>路牌试转</h1><a href="information-cocoon.html">返回麦田漫游 ↗</a></header>
+<article>
+<div id="stage">
+  <canvas id="scene" tabindex="0" aria-label="三维木箭。拖动或用方向键环视，空格键转牌。" aria-describedby="help"></canvas>
+  <span id="status" role="status"></span>
+  <button id="mapButton" aria-pressed="false" aria-controls="inset">俯视核对</button>
+  <canvas id="inset" hidden width="260" height="260" aria-label="木箭俯视图"></canvas>
+</div>
+<div class="row">
+<nav aria-label="从不同位置观察">
+  <button data-view="road" aria-pressed="true">主路</button>
+  <button id="back">绕到背面</button>
+  <button data-view="tip" aria-pressed="false">看箭尖</button>
+  <button data-view="tail" aria-pressed="false">看箭尾</button>
+  <button data-view="low" aria-pressed="false">坡下</button>
+  <button data-view="high" aria-pressed="false">坡上</button>
+</nav>
+<button id="turn">转动木箭 ↻</button>
+</div>
+</article>
+<footer id="help">左右拖动绕行，上下拖动改变视线高度。点「绕到背面」只换站位。右键或点按路牌转一档，连点四次转回原位。</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const scene=$('scene'), ctx=scene.getContext('2d'), inset=$('inset'), map=inset.getContext('2d');
+const rad=Math.PI/180, reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const views=[...document.querySelectorAll('[data-view]')];
+let azimuth=68, eye=26, heading=0, waiting=0, active=null, yaw=0, grab=null;
+let width,height,frame,pixels,depth,background,baseDepth,projection;
+// 每格 16 单位。X 向东、Y 向上、Z 向南，轴心固定在 (0,26,0)。
+const field=[], arrow=[];
+function box(list,x,y,z,w,h,d,color) {
+  list.push({x,y,z,w:w/2,h:h/2,d:d/2,color});
+}
+const block=(...args)=>box(field,...args);
+const wood=(...args)=>box(arrow,...args);
+let seed=943;
+function rand() {
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  return seed/4294967296;
+}
+const pick=a=>a[Math.floor(rand()*a.length)];
+// 麦田留出观察一圈的空间，四周使用相同的树形和地标。
+for(let z=-21;z<=21;z++)for(let x=-21;x<=21;x++) {
+  const r=Math.hypot(x,z);
+  if(r>21)continue;
+  const path=Math.abs(x-Math.round(1.8*Math.sin(z*.3)))<=1 || z===0 || r<4.5;
+  const y=Math.max(0,Math.floor((r-5)/5+Math.sin(x*.49)*.9+Math.cos(z*.5)*.6))*7;
+  block(x*16,y-6,z*16,16,12,16,path?pick([0xd5af76,0xdab880,0xcca269]):0x99934b);
+  if(path && r<8) {
+    for(let j=0;j<6;j++)block(x*16+rand()*12-6,y+.05,z*16+rand()*12-6,1+rand()*3,.1,1,pick([0xc59760,0xedd096]));
+  } else if(!path) {
+    const count=r<8?8:3;
+    for(let j=0;j<count;j++) {
+      const X=x*16+rand()*15-7.5, Z=z*16+rand()*15-7.5, h=18+rand()*8;
+      block(X,y+h/2,Z,1.3,h,1.3,pick([0xb39854,0x95904b,0xb5a060]));
+      block(X,y+h+3,Z,2.5,7,2.5,pick([0xeac871,0xf3d98b,0xd7b45d]));
+    }
+  }
+}
+for(let j=0;j<18;j++) {
+  const a=j*20*rad, x=Math.cos(a)*265,z=Math.sin(a)*265;
+  block(x,44,z,13,64,13,0x795030);
+  block(x,76,z,64,32,62,0x6d904f);
+  block(x,97,z,41,16,45,0x88a756);
+  block(x+28,137+16*Math.sin(a*3),z,62,6,24,0xfffadf);
+}
+const flower=[
+  '  L  ',' LBL ','LByBL',' LBL ','  L  '
+];
+const blue={L:0x9adbf8,B:0x275eae,y:0xffce52};
+function motif(add,cx,cy,cz,unit,side) {
+  flower.forEach((line,j)=>[...line].forEach((c,i)=>{
+    if(!blue[c])return;
+    const dx=(i-2)*unit;
+    add(cx+(side?dx:0),cy+(2-j)*unit,cz+(side?0:dx),side?unit:.09,unit,side?.09:unit,blue[c]);
+  }));
+}
+for(const z of [-10,10]) {
+  block(76,7,z,1,14,1,0x406539);
+  motif(block,76,16,z,1.5,false);
+}
+// 固定木柱和双面文字板。箭头、轴帽、文字板各自留出转动间隙。
+block(0,10.5,0,3.7,21,3.7,0x93623b);
+block(0,1,0,6,2,6,0x695032);
+block(0,19.8,0,5,2,5,0x563723);
+block(0,21.7,0,2.6,2,2.6,0xb48a4c);
+block(0,26,0,1.8,10,1.8,0x6b4d32);
+block(0,30.3,0,3.7,1.2,3.7,0x744a2c);
+block(0,31.4,0,2.6,1,2.6,0xdbb363);
+block(0,13.4,0,19,7,2.8,0x724629);
+const label=document.createElement('canvas');
+label.width=132;label.height=34;
+const ink=label.getContext('2d');
+ink.font='bold 23px "Microsoft YaHei",sans-serif';
+ink.textAlign='center';ink.textBaseline='middle';
+ink.fillText('附近的麦田',66,17);
+const glyphs=ink.getImageData(0,0,132,34).data;
+for(const s of [-1,1]) {
+  block(0,13.5,s*1.93,18,5.8,.66,0xe6b469);
+  for(const x of [-8.45,8.45])block(x,13.5,s*2.3,.49,.49,.15,0x573d26);
+  for(let j=0;j<34;j++)for(let i=0;i<132;i++)if(glyphs[(j*132+i)*4+3]>116)
+    block(s*(i-65.5)*.123,13.5+(16.5-j)*.14,s*2.29,.124,.141,.05,0x55321f);
+}
+// 两面均有箭形，正对箭尖时另有四层收窄的黄铜鼻，方形尾封嵌蓝花。
+wood(-2,26,0,19,5,3,0xc98746);
+wood(-10,26,0,4,6,5,0x805032);
+wood(-12.25,26,0,.52,5.5,5.5,0x704126);
+motif(wood,-12.55,26,0,.9,false);
+for(const s of [-1,1]) {
+  wood(-2,27.85,s*1.52,18,.58,.08,0xffcd7c);
+  wood(-2,24.05,s*1.53,18,.68,.09,0x8c512e);
+  wood(-9.8,26,s*2.53,4.1,5,.09,0x6d4027);
+  motif(wood,-9.8,26,s*2.64,.76,true);
+  wood(-5,26,s*1.56,2,.32,.08,0xaa6736);
+  wood(3.5,25.5,s*1.56,2,.36,.08,0x9b5f31);
+  wood(0,26,s*2.18,1.8,1.8,.46,0xe3ba70);
+  wood(0,26,s*2.44,.84,.84,.14,0x684427);
+}
+wood(0,26,0,3,5.9,4,0x704424);
+for(let i=0;i<5;i++) {
+  const h=10-2*i;
+  wood(6+i*2,26,0,2,h,6-i, [0x915328,0xb86d2c,0xd19238,0xe4aa44,0xffdb74][i]);
+  for(const s of [-1,1])wood(6+i*2,26,s*(6.1-i)/2,2,h-.48,.13,i===4?0xffdf7d:0xeeb95f);
+}
+// 透视投影和深度缓冲，保证从端面或背面看时木轴和箭头正确遮挡。
+function project(x,y,z) {
+  const {cs,sn,tilt,lift,dist,f}=projection;
+  const h=x*cs+z*sn, v=y-19;
+  const d=dist-h*tilt-v*lift;
+  if(d<.7)return null;
+  return [width/2+f*(x*sn-z*cs)/d,height/2-f*(v*tilt-h*lift)/d,1/d];
+}
+function paintQuad(points,shade) {
+  if(points.some(f=>!f))return;
+  let top=height,bottom=0;
+  for(const p of points) {top=Math.min(top,p[1]); bottom=Math.max(bottom,p[1])}
+  for(let y=Math.max(0,Math.ceil(top-.5));y<Math.min(height,bottom-.5);y++) {
+    let left=Infinity,right=-Infinity,ld,rd;
+    for(let j=0;j<4;j++) {
+      const a=points[j],b=points[(j+1)%4];
+      if((a[1]>y+.5)===(b[1]>y+.5))continue;
+      const t=(y+.5-a[1])/(b[1]-a[1]);
+      const x=a[0]+t*(b[0]-a[0]), d=a[2]+t*(b[2]-a[2]);
+      if(x<left){left=x;ld=d}
+      if(x>right){right=x;rd=d}
+    }
+    const step=(rd-ld)/(right-left);
+    for(let x=Math.max(0,Math.ceil(left-.5));x<Math.min(width,right-.5);x++) {
+      const k=y*width+x, d=ld+(x+.5-left)*step;
+      if(d>depth[k]){depth[k]=d;pixels[k]=shade}
+    }
+  }
+}
+function tint(c,k,fog=0) {
+  const mix=(ch,target)=>Math.min(255,Math.round(ch*k*(1-fog)+target*fog));
+  return 0xff000000 | mix(c&255,187)<<16 | mix(c>>8&255,225)<<8 | mix(c>>16,244);
+}
+function render(parts,angle) {
+  const cos=Math.cos(angle*rad),sin=Math.sin(angle*rad);
+  const {cs,sn,radius}=projection;
+  const ex=radius*(cs*cos+sn*sin),ez=radius*(sn*cos-cs*sin);
+  for(const b of parts) {
+    const x=b.x*cos-b.z*sin,z=b.x*sin+b.z*cos;
+    const range=radius-x*cs-z*sn;
+    if(range< -Math.max(b.w,b.d)||Math.abs(x*sn-z*cs)>range*width/projection.f*.64+2*(b.w+b.d+b.h))continue;
+    const fog=Math.min(.79,Math.max(0,(range-65)/340));
+    const point=(dx,dy,dz)=>project(x+dx*cos-dz*sin,b.y+dy,z+dx*sin+dz*cos);
+    const w=b.w,h=b.h,d=b.d;
+    if(Math.abs(ex-b.x)>w) {
+      const s=Math.sign(ex-b.x),a=s*w;
+      paintQuad([point(a,h,d),point(a,-h,d),point(a,-h,-d),point(a,h,-d)],tint(b.color,.88+s*(.05*sin-.12*cos),fog));
+    }
+    if(Math.abs(ez-b.z)>d) {
+      const s=Math.sign(ez-b.z),a=s*d;
+      paintQuad([point(-w,h,a),point(w,h,a),point(w,-h,a),point(-w,-h,a)],tint(b.color,.88+s*(.05*cos+.12*sin),fog));
+    }
+    if(Math.abs(eye-b.y)>h) {
+      const a=Math.sign(eye-b.y)*h;
+      paintQuad([point(-w,a,-d),point(w,a,-d),point(w,a,d),point(-w,a,d)],tint(b.color,a>0?1.09:.64,fog));
+    }
+  }
+}
+function fixedView() {
+  const radius=44, dist=Math.hypot(radius,eye-19);
+  projection={radius,dist,cs:Math.cos(azimuth*rad),sn:Math.sin(azimuth*rad),tilt:radius/dist,lift:(eye-19)/dist,f:Math.min(height*1.18,width*1.06)};
+  depth.fill(0);
+  for(let y=0;y<height;y++) {
+    const blend=Math.min(1,y/height*2.3);
+    pixels.fill(tint(0x89cddd,1,blend*.78),y*width,(y+1)*width);
+  }
+  render(field,0);
+  background=pixels.slice();
+  baseDepth=depth.slice();
+}
+function drawMap() {
+  map.clearRect(0,0,260,260);
+  map.save();map.translate(130,130);
+  map.textAlign='center';map.textBaseline='middle';map.font='bold 24px sans-serif';
+  map.fillStyle='#fff6da';
+  ['东','南','西','北'].forEach((word,i)=>map.fillText(word,108*Math.cos(i*Math.PI/2),108*Math.sin(i*Math.PI/2)));
+  map.strokeStyle='#a5bba4';map.beginPath();map.arc(0,0,84,0,Math.PI*2);map.stroke();
+  map.save();map.rotate(azimuth*rad);map.fillStyle='#fff';map.beginPath();map.moveTo(62,0);map.lineTo(81,-10);map.lineTo(81,10);map.fill();map.restore();
+  map.rotate(yaw*rad);map.fillStyle='#ffd37d';map.fillRect(-49,-7,78,14);
+  map.beginPath();map.moveTo(26,-18);map.lineTo(58,0);map.lineTo(26,18);map.fill();
+  map.fillStyle='#8ad8fc';map.fillRect(-51,-8,16,16);
+  map.restore();
+}
+function draw() {
+  pixels.set(background);depth.set(baseDepth);
+  render(arrow,yaw);
+  ctx.putImageData(frame,0,0);
+  if(!inset.hidden)drawMap();
+}
+function resize() {
+  width=scene.width=Math.round(Math.min(1000,scene.clientWidth*devicePixelRatio));
+  height=scene.height=Math.round(width*scene.clientHeight/scene.clientWidth);
+  frame=ctx.createImageData(width,height);
+  pixels=new Uint32Array(frame.data.buffer);
+  depth=new Float32Array(width*height);
+  fixedView();draw();
+}
+function observe(view) {
+  if(view==='road'){azimuth=68;eye=26}
+  if(view==='tip'||view==='tail'){azimuth=heading+(view==='tail'?180:0);eye=26}
+  if(view==='low'||view==='high'){eye=view==='low'?10:42}
+  for(const b of views)b.setAttribute('aria-pressed',String(b.dataset.view===view));
+  fixedView();draw();
+}
+function status() {
+  const dir=['东','南','西','北'][heading/90];
+  const msg=active?'转动中'+(waiting?' · 排队 '+waiting:''):'已落扣';
+  $('status').textContent=msg+(inset.hidden?'':' · 朝'+dir);
+  inset.setAttribute('aria-label','俯视：白色三角是观察位置，木箭落扣朝'+dir);
+}
+function begin(time) {active={time,sway:yaw-heading};status()}
+function turn() {
+  if(reduced.matches) {
+    heading=(heading+90*((active?1:0)+waiting+1))%360;
+    waiting=0;active=null;yaw=heading;status();draw();
+  } else if(active){waiting++;status()}
+  else begin(performance.now());
+}
+function spin(t,from) {
+  const keys=[[0,from],[.13,-3],[.74,94],[.88,89],[1,90]];
+  for(let i=1;i<keys.length;i++) {
+    const [a,p]=keys[i-1],[b,q]=keys[i];
+    if(t<=b){const u=Math.max(0,(t-a)/(b-a));return p+(q-p)*u*u*(3-2*u)}
+  }
+  return 90;
+}
+let rest=0, last=-100;
+function animate(time) {
+  if(active) {
+    const t=(time-active.time)/500;
+    if(t>=1||reduced.matches) {
+      heading=(heading+90)%360;
+      yaw=heading;active=null;rest=time;
+      if(waiting){waiting--;begin(time)}
+      status();
+    } else yaw=heading+spin(t,active.sway);
+    draw();
+  } else if(time-last>50&&!reduced.matches) {
+    const s=(time-rest)*.001;
+    yaw=heading+1.45*Math.sin(s*1.25)+.55*Math.sin(s*2.93);
+    draw();last=time;
+  }
+  requestAnimationFrame(animate);
+}
+for(const b of views)b.onclick=()=>observe(b.dataset.view);
+$('back').onclick=()=>{
+  azimuth=(azimuth+180)%360;
+  observe(null);
+};
+$('turn').onclick=turn;
+$('mapButton').onclick=()=>{
+  inset.hidden=!inset.hidden;
+  $('mapButton').setAttribute('aria-pressed',String(!inset.hidden));
+  $('mapButton').textContent=inset.hidden?'俯视核对':'收起俯视';
+  status();draw();
+};
+scene.oncontextmenu=e=>{e.preventDefault();turn()};
+scene.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary)return;
+  scene.setPointerCapture(e.pointerId);
+  grab={x:e.clientX,y:e.clientY,a:azimuth,h:eye,drag:false};
+};
+scene.onpointermove=e=>{
+  if(!grab||!e.isPrimary)return;
+  const dx=e.clientX-grab.x,dy=e.clientY-grab.y;
+  if(!grab.drag&&Math.hypot(dx,dy)<5)return;
+  grab.drag=true;azimuth=grab.a+dx*.48;eye=Math.min(56,Math.max(6,grab.h+dy*.15));
+  observe(null);
+};
+scene.onpointerup=e=>{
+  if(!grab||!e.isPrimary)return;
+  if(!grab.drag)turn();
+  grab=null;
+};
+scene.onlostpointercapture=()=>grab=null;
+scene.onkeydown=e=>{
+  if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)turn();return}
+  if(!e.key.startsWith('Arrow'))return;
+  e.preventDefault();
+  azimuth+=e.key==='ArrowRight'?10:e.key==='ArrowLeft'?-10:0;
+  eye=Math.min(56,Math.max(6,eye+(e.key==='ArrowUp'?3:e.key==='ArrowDown'?-3:0)));
+  observe(null);
+};
+reduced.onchange=()=>{if(!active){yaw=heading;draw()}};
+window.addEventListener('resize',resize);
+resize();status();requestAnimationFrame(animate);
+</script>
+</html>
