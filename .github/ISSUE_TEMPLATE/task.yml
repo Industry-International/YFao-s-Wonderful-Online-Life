@@ -1,0 +1,63 @@
+name: 开发任务
+description: 提出功能、玩法、资源或文档任务，明确范围和验收条件。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请在标题填写任务名称。认领后，在右侧 **Assignees** 指定一名主负责人。
+  - type: textarea
+    id: background
+    attributes:
+      label: 任务背景
+      placeholder: 例如：歪楼中段存在断层，玩家需要借助顶帖砖到达上一层。
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 功能目标与范围
+      description: 想交付什么？新玩法请按 AGENTS.md 的创意设计卡说明触发、效果、反制、联动、单人和联机体验及资源需求。
+      placeholder: 例如：实现顶帖砖升降和承载生物，在测试场景中交付可试玩的机制。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收条件
+      description: 每项写明操作步骤和可观察的预期结果。涉及联机时覆盖多人同步、权限、重复操作和断线重连。
+      placeholder: |
+        1. 在测试场景放置顶帖砖，让一只鸡站在上方。
+        2. 右键激活，预期砖和鸡一起上升三格。
+    validations:
+      required: true
+  - type: input
+    id: collaborators
+    attributes:
+      label: 主负责人与协作者
+      placeholder: 例如：@负责人 实现机制，@协作者 提供贴图。
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: 涉及模块、共享文件及前置依赖
+      placeholder: 例如：涉及方块模块，由 @负责人 修改注册表，贴图交付后检查游戏内显示。
+  - type: dropdown
+    id: status
+    attributes:
+      label: 当前状态
+      options:
+        - 待认领
+        - 开发中
+        - 待评审
+        - 待验证
+        - 已完成
+      default: 0
+  - type: textarea
+    id: blockers
+    attributes:
+      label: 阻塞原因及需要谁处理
+      description: 有阻塞时填写原因、解除条件及处理人。
+  - type: input
+    id: links
+    attributes:
+      label: 关联 Issue、分支与 PR
+      placeholder: 例如：依赖 #12，分支 feat/15-bump-brick，交付 PR #18。

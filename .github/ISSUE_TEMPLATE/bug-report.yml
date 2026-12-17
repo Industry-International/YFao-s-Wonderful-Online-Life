@@ -1,0 +1,55 @@
+name: 缺陷反馈
+description: 报告游戏中的异常、崩溃或联机问题，并提供复现信息。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请用标题简述异常现象。提交前可先搜索已有 Issue，看看是否已有相同问题。
+  - type: dropdown
+    id: environment
+    attributes:
+      label: 游戏环境
+      options:
+        - 单人世界
+        - 局域网联机
+        - 专用服务端
+        - 启动或加载阶段
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: 模组、Minecraft 与 NeoForge 版本
+      description: 开发构建请填写提交号，联机时请注明客户端和服务端版本是否一致。
+      placeholder: 例如：模组 0.1.0、Minecraft 1.21.1、NeoForge 21.1.268
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 从进入世界或启动游戏写起，注明必要的存档、配置和其他模组。偶发问题请注明大致发生频率。
+      placeholder: |
+        1. 进入专用服务端并放置一块顶帖砖。
+        2. 让另一名玩家站在砖上，再右键激活。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      placeholder: 例如：砖上升了，站在砖上的玩家留在原地。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+      placeholder: 例如：砖和上方玩家一起上升三格。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 日志、崩溃报告或截图
+      description: 可拖入附件或粘贴链接。崩溃时附上崩溃报告和对应的 latest.log，联机问题可附上客户端和服务端相关日志。
