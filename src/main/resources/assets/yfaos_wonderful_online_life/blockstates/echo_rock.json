@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "yfaos_wonderful_online_life:block/echo_rock"
+    },
+    "lit=true": {
+      "model": "yfaos_wonderful_online_life:block/echo_rock_lit"
+    }
+  }
+}
