@@ -15,8 +15,8 @@ body:
   - type: textarea
     id: scope
     attributes:
-      label: 功能目标与范围
-      description: 想交付什么？新玩法请按 AGENTS.md 的创意设计卡说明触发、效果、反制、联动、单人和联机体验及资源需求。
+      label: 本次唯一目标与范围
+      description: 用一句话写清本次要交付的一个结果，其他独立目标另开任务。新玩法请参考 docs/DESIGN.md 中的「创意设计卡」。
       placeholder: 例如：实现顶帖砖升降和承载生物，在测试场景中交付可试玩的机制。
     validations:
       required: true
