@@ -7,6 +7,8 @@ package org.yfao.worldgen;
 final class FieldLayout {
     static final int SPACING = 64;
     static final int SPRING_OFFSET = 16;
+    static final int SHORE_SQUARED = 6 * 6;
+    static final int POOL_SQUARED = 6;
     private final int originX;
     private final int originZ;
 
@@ -45,8 +47,8 @@ final class FieldLayout {
 
         boolean keepClear(int across) {
             boolean sweep = Math.abs(along + side) <= 1 && Math.abs(across - signAcross()) <= 1;
-            // 给路口到对面矢车菊的视线让出窄缝，保留远处的遮挡。
-            boolean sight = along == side && across >= signAcross() && across <= 5;
+            // 保留通向蓝花束带的窄缝，麦束两侧继续遮挡远处的泉眼。
+            boolean sight = along == side && across >= signAcross() && across <= 6;
             return sweep || sight;
         }
 

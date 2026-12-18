@@ -178,6 +178,7 @@ public final class CocoonChat {
         }
 
         void report(int seen) {
+            if (seen == 0 && delivered == 0 && filtered == 0) return;
             write("report", Component.translatable(KEY + "totals", seen + delivered, filtered,
                     filtered * 2, readingTicks / 1200, readingTicks / 20 % 60));
             write("assistant", Component.translatable(KEY + "restore"));

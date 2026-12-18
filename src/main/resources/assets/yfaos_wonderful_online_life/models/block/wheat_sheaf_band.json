@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "band": "yfaos_wonderful_online_life:block/wheat_sheaf_band",
+    "particle": "#band"
+  },
+  "elements": [
+    {"from": [0.7, 1, 0.7], "to": [15.3, 8, 15.3], "faces": {"north": {"texture": "#band", "uv": [0, 4, 16, 12]}, "south": {"texture": "#band", "uv": [0, 4, 16, 12]}, "east": {"texture": "#band", "uv": [0, 4, 16, 12]}, "west": {"texture": "#band", "uv": [0, 4, 16, 12]}}}
+  ]
+}

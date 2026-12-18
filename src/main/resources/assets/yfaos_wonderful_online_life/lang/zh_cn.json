@@ -632,5 +632,8 @@
   "cocoon.yfaos_wonderful_online_life.link.profile": "兴趣画像已完成。现在，您看到的都是您喜欢的内容。",
   "cocoon.yfaos_wonderful_online_life.link.totals": "推荐 %s 条，过滤 %s 条，预计省下 %s 秒。您看了 %s 分 %s 秒麦穗广告。",
   "cocoon.yfaos_wonderful_online_life.link.restore": "已恢复时间顺序。打开聊天栏可回看原话。",
-  "block.yfaos_wonderful_online_life.wheat_sheaf": "麦束"
+  "block.yfaos_wonderful_online_life.wheat_sheaf": "麦束",
+  "block.yfaos_wonderful_online_life.recommend_me_not": "勿荐我",
+  "block.yfaos_wonderful_online_life.recommend_me_not.paid": "推广次数：0",
+  "block.yfaos_wonderful_online_life.recommend_me_not.organic": "自然流量：你。"
 }

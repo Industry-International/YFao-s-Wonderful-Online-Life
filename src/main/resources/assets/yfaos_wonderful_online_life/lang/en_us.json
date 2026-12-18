@@ -634,5 +634,8 @@
   "cocoon.yfaos_wonderful_online_life.link.profile": "Profile complete. Everything you see is something you like.",
   "cocoon.yfaos_wonderful_online_life.link.totals": "%s recommendations, %s filtered. Estimated savings: %s s. Wheat ad time: %s min %s s.",
   "cocoon.yfaos_wonderful_online_life.link.restore": "Chronological order restored. Open chat to read the original messages.",
-  "block.yfaos_wonderful_online_life.wheat_sheaf": "Wheat Sheaf"
+  "block.yfaos_wonderful_online_life.wheat_sheaf": "Wheat Sheaf",
+  "block.yfaos_wonderful_online_life.recommend_me_not": "Recommend-Me-Not",
+  "block.yfaos_wonderful_online_life.recommend_me_not.paid": "Paid promotion: 0",
+  "block.yfaos_wonderful_online_life.recommend_me_not.organic": "Organic reach: You."
 }
