@@ -36,6 +36,7 @@ import org.slf4j.Logger;
 import org.yfao.registry.ModBlocks;
 import org.yfao.registry.EchoStoneRegistry;
 import org.yfao.registry.CocoonSigns;
+import org.yfao.message.GroundMessages;
 import org.yfao.worldgen.CocoonWorldgen;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
@@ -76,6 +77,7 @@ public class wol {
     public wol(IEventBus modEventBus, ModContainer modContainer) {
         CocoonWorldgen.register(modEventBus);
         CocoonSigns.register(modEventBus);
+        GroundMessages.register(modEventBus);
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
 

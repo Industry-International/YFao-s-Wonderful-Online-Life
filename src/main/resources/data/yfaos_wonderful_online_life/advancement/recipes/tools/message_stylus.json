@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_glow_ink": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "minecraft:glow_ink_sac" }] }
+    },
+    "has_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "yfaos_wonderful_online_life:message_stylus" }
+    }
+  },
+  "requirements": [["has_glow_ink", "has_recipe"]],
+  "rewards": { "recipes": ["yfaos_wonderful_online_life:message_stylus"] }
+}

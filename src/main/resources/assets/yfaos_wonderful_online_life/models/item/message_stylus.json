@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": { "layer0": "yfaos_wonderful_online_life:item/message_stylus" }
+}
