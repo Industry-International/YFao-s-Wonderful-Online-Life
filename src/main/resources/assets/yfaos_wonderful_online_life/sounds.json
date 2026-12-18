@@ -1,0 +1,83 @@
+{
+  "cocoon.wheat": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.wheat",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/wheat"
+    ]
+  },
+  "cocoon.creek": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.creek",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/creek"
+    ]
+  },
+  "cocoon.lap": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.lap",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/lap"
+    ]
+  },
+  "cocoon.call": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.call",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/call"
+    ]
+  },
+  "cocoon.pair": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.wild",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/pair"
+    ]
+  },
+  "cocoon.answer": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.answer",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/answer"
+    ]
+  },
+  "cocoon.low": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.call",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/low"
+    ]
+  },
+  "cocoon.sport": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.call",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/sport"
+    ]
+  },
+  "cocoon.encore": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.call",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/encore"
+    ]
+  },
+  "cocoon.replay": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.call",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/replay"
+    ]
+  },
+  "cocoon.wheel": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.wheel",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/wheel"
+    ]
+  },
+  "cocoon.straw": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.wheat",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/straw"
+    ]
+  },
+  "cocoon.wild": {
+    "subtitle": "subtitles.yfaos_wonderful_online_life.wild",
+    "sounds": [
+      "yfaos_wonderful_online_life:cocoon/wild1",
+      "yfaos_wonderful_online_life:cocoon/wild2",
+      "yfaos_wonderful_online_life:cocoon/wild3",
+      "yfaos_wonderful_online_life:cocoon/wild4"
+    ]
+  }
+}
