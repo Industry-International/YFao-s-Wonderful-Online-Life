@@ -19,6 +19,8 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.material.Fluids;
 import org.yfao.block.CocoonSignBlock;
+import org.yfao.block.CocoonSignEntity;
+import org.yfao.block.WheatSheafBlock;
 import org.yfao.registry.CocoonSigns;
 
 /** 每个生成区块执行一次；逐列核对地表群系，边缘不向相邻群系铺麦。 */
@@ -35,22 +37,33 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource random = context.random();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos sign = null;
-        Direction initial = Direction.EAST;
+        BlockPos sheaf = null;
+        boolean hasFlower = false;
         boolean placed = false;
         for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
             FieldLayout.Row row = layout.at(z);
             for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
                 pos.set(x, y, z);
-                if (y >= level.getMaxBuildHeight() - 4 || y <= level.getMinBuildHeight()
-                        || !level.getBiome(pos).is(CocoonWorldgen.BIOME)) {
+                if (y >= level.getMaxBuildHeight() - 4 || y <= level.getMinBuildHeight()) {
+                    continue;
+                }
+                var biome = level.getBiome(pos);
+                if (biome.is(CocoonWorldgen.EDGE)) {
+                    placed |= plantEdge(context, pos);
+                    continue;
+                }
+                if (!biome.is(CocoonWorldgen.BIOME)) {
                     continue;
                 }
                 int across = row.across(x);
                 int distance = square(across - FieldLayout.SPRING_OFFSET) + square(row.along());
                 BlockState ground = level.getBlockState(pos.below());
                 if (distance > 36 && row.road(across) && isRoadBase(ground)) {
-                    pave(level, pos, random);
+                    int top = pave(level, pos, random);
+                    if (row.along() == 0 && across == 7) {
+                        sheaf = new BlockPos(x, top, z);
+                    }
                     placed = true;
                     continue;
                 }
@@ -68,9 +81,9 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
                     }
                 } else if (across == 6 && Math.abs(row.along()) == 1) {
                     setBlock(level, pos, Blocks.CORNFLOWER.defaultBlockState());
+                    hasFlower = true;
                 } else if (row.signSite(across)) {
                     sign = pos.immutable();
-                    initial = row.side() < 0 ? Direction.EAST : Direction.WEST;
                 } else if (row.keepClear(across)) {
                     continue;
                 } else if (!row.furrow(x) && random.nextInt(12) != 0) {
@@ -81,15 +94,41 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        if (sign != null) {
-            placeSign(level, sign, initial);
+        if (sign != null && sheaf != null && hasFlower) {
+            placeJunction(level, sign, sheaf);
         }
         return placed;
     }
 
+    // 外沿是疏草和零星橡树，越往内麦穗越密。过渡区没有机关和重复路标。
+    private boolean plantEdge(FeaturePlaceContext<NoneFeatureConfiguration> context, BlockPos pos) {
+        WorldGenLevel level = context.level();
+        BlockState soil = level.getBlockState(pos.below());
+        if ((!soil.is(Blocks.GRASS_BLOCK) && !soil.is(Blocks.DIRT)) || !level.isEmptyBlock(pos.above())) {
+            return false;
+        }
+        RandomSource random = context.random();
+        var sampler = level.getLevel().getChunkSource().randomState().sampler();
+        double density = CocoonLandscape.density(sampler, pos.getX(), pos.getZ());
+        if (density < 0.4 && random.nextInt(360) == 0) {
+            return level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolderOrThrow(TreeFeatures.OAK)
+                    .value().place(level, context.chunkGenerator(), random, pos.immutable());
+        }
+        if (random.nextFloat() < 0.02 + density * density * 0.7) {
+            DoublePlantBlock.placeAt(level, CocoonWorldgen.TALL_WHEAT.get().defaultBlockState(), pos, Block.UPDATE_CLIENTS);
+        } else if (random.nextInt(4) == 0) {
+            setBlock(level, pos, Blocks.SHORT_GRASS.defaultBlockState());
+        } else {
+            return false;
+        }
+        return true;
+    }
+
     // 等铺路结束再看坡高。只在空地立柱，水平扫过的九格内不能有障碍。
-    private void placeSign(WorldGenLevel level, BlockPos base, Direction initial) {
-        if (!level.isEmptyBlock(base)) {
+    private void placeJunction(WorldGenLevel level, BlockPos base, BlockPos sheaf) {
+        BlockState wheat = CocoonWorldgen.SHEAF.get().defaultBlockState().setValue(WheatSheafBlock.NATURAL, true);
+        if (!level.isEmptyBlock(base) || !level.isEmptyBlock(sheaf) || !level.isEmptyBlock(sheaf.above())
+                || !wheat.canSurvive(level, sheaf) || Math.abs(sheaf.getY() - base.getY()) > 5) {
             return;
         }
         BlockPos board = base.above();
@@ -100,9 +139,22 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
         }
         BlockState post = CocoonSigns.SIGN.get().defaultBlockState();
         if (post.canSurvive(level, base)) {
+            // 同一列连续三个路口各需一、二、三档。相邻列、不同种子错开起始顺序。
+            Direction exit = sheaf.getX() > base.getX() ? Direction.EAST : Direction.WEST;
+            int phase = Math.floorMod(Math.floorDiv(base.getZ(), FieldLayout.SPACING)
+                    + Math.floorDiv(base.getX(), FieldLayout.SPACING) + level.getSeed(), 3);
+            Direction initial = switch (phase) {
+                case 0 -> exit.getCounterClockWise();
+                case 1 -> exit.getOpposite();
+                default -> exit.getClockWise();
+            };
             level.setBlock(base, post, Block.UPDATE_CLIENTS);
             level.setBlock(board, post.setValue(CocoonSignBlock.HALF, DoubleBlockHalf.UPPER)
                     .setValue(CocoonSignBlock.FACING, initial), Block.UPDATE_CLIENTS);
+            if (level.getBlockEntity(board) instanceof CocoonSignEntity sign) {
+                sign.bindSheaf(sheaf);
+                DoublePlantBlock.placeAt(level, wheat, sheaf, Block.UPDATE_CLIENTS);
+            }
         }
     }
 
@@ -112,7 +164,7 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     // 只填浅坎，按与坡顶的水平步数逐格降低；保留深谷、水面和人工建筑。
-    private void pave(WorldGenLevel level, BlockPos surface, RandomSource random) {
+    private int pave(WorldGenLevel level, BlockPos surface, RandomSource random) {
         int y = surface.getY();
         int top = y;
         BlockPos.MutableBlockPos sample = new BlockPos.MutableBlockPos();
@@ -139,6 +191,7 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
         }
         Block path = random.nextInt(6) == 0 ? Blocks.COARSE_DIRT : Blocks.DIRT_PATH;
         setBlock(level, surface.above(top - y - 1), path.defaultBlockState());
+        return top;
     }
 
     private static int square(int value) {

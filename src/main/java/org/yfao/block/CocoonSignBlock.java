@@ -5,7 +5,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -46,6 +49,21 @@ public final class CocoonSignBlock extends Block implements EntityBlock {
     @Override
     public CocoonSignEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new CocoonSignEntity(pos, state);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockPos base = context.getClickedPos();
+        Level level = context.getLevel();
+        if (base.getY() >= level.getMaxBuildHeight() - 1 || !level.getBlockState(base.above()).canBeReplaced(context)) {
+            return null;
+        }
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getClockWise());
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+        level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), UPDATE_ALL);
     }
 
     @Override
@@ -90,7 +108,7 @@ public final class CocoonSignBlock extends Block implements EntityBlock {
         }
         if (level instanceof ServerLevel server && level.getBlockEntity(board) instanceof CocoonSignEntity sign
                 && sign.getBlockState().getValue(HALF) == DoubleBlockHalf.UPPER) {
-            sign.requestTurn(server);
+            sign.requestTurn(server, player);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

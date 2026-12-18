@@ -1,0 +1,4 @@
+{
+  "parent": "yfaos_wonderful_online_life:block/parted_wheat",
+  "textures": { "crop": "yfaos_wonderful_online_life:block/tall_wheat_lower" }
+}

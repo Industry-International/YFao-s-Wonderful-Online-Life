@@ -1,14 +1,12 @@
 package org.yfao.worldgen;
 
-import com.mojang.datafixers.util.Pair;
-import java.util.function.Consumer;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.DoubleHighBlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -16,42 +14,47 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import org.yfao.block.WheatSheafBlock;
+import org.yfao.registry.CocoonSigns;
 import org.yfao.wol;
-import terrablender.api.Region;
-import terrablender.api.RegionType;
-import terrablender.api.Regions;
 
-/** 信息茧房只参与主世界的平原类气候，不整体替换原版平原。 */
+/** 主世界信息茧房与过渡麦野的注册入口。 */
 public final class CocoonWorldgen {
-    static final ResourceKey<Biome> BIOME = ResourceKey.create(Registries.BIOME,
+    public static final ResourceKey<Biome> BIOME = ResourceKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(wol.MODID, "information_cocoon"));
+    public static final ResourceKey<Biome> EDGE = ResourceKey.create(Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(wol.MODID, "wheatfield_edge"));
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, wol.MODID);
     static final DeferredBlock<DoublePlantBlock> TALL_WHEAT = wol.BLOCKS.registerBlock("tall_wheat",
             DoublePlantBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
                     .noCollission().instabreak().sound(SoundType.CROP).offsetType(BlockBehaviour.OffsetType.XZ)
                     .pushReaction(PushReaction.DESTROY));
+    static final DeferredBlock<WheatSheafBlock> SHEAF = wol.BLOCKS.registerBlock("wheat_sheaf",
+            WheatSheafBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
+                    .noOcclusion().forceSolidOff().strength(0.4F).sound(SoundType.CROP)
+                    .pushReaction(PushReaction.DESTROY));
 
     private CocoonWorldgen() {}
 
-    /** 在模组总线上注册田野特征，在公共初始化时挂接地表气候。 */
+    /** 在模组总线上注册田野特征和对应物品。 */
     public static void register(IEventBus bus) {
+        wol.ITEMS.register("tall_wheat", () -> new DoubleHighBlockItem(TALL_WHEAT.get(), new Item.Properties()));
+        wol.ITEMS.register("wheat_sheaf", () -> new DoubleHighBlockItem(SHEAF.get(), new Item.Properties()));
+        wol.ITEMS.register("cocoon_sign", () -> new DoubleHighBlockItem(CocoonSigns.SIGN.get(), new Item.Properties()));
+        bus.addListener(CocoonWorldgen::addCreative);
         FEATURES.register("cocoon_fields", CocoonFieldsFeature::new);
         FEATURES.register(bus);
-        bus.addListener(CocoonWorldgen::setup);
     }
 
-    private static void setup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> Regions.register(new Region(BIOME.location(), RegionType.OVERWORLD, 2) {
-            @Override
-            public void addBiomes(Registry<Biome> registry, Consumer<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> mapper) {
-                addModifiedVanillaOverworldBiomes(mapper, builder -> {
-                    builder.replaceBiome(Biomes.PLAINS, BIOME);
-                    builder.replaceBiome(Biomes.SUNFLOWER_PLAINS, BIOME);
-                });
-            }
-        }));
+    private static void addCreative(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
+            event.accept(TALL_WHEAT.get());
+            event.accept(SHEAF.get());
+        } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+            event.accept(CocoonSigns.SIGN.get());
+        }
     }
 }
