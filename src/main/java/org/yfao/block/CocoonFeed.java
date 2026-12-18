@@ -22,6 +22,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.yfao.network.CocoonPulse;
+import org.yfao.network.CocoonPulse.Interest;
+import org.yfao.network.CocoonPulse.Stage;
 import org.yfao.network.CocoonView;
 import org.yfao.network.CocoonView.Headline;
 import org.yfao.network.WheatAd;
@@ -39,7 +42,13 @@ public final class CocoonFeed {
     private static final String[] REPLIES = {"follow", "less", "anti", "others", "trending"};
     private static final Supplier<AttachmentType<WheatAd>> PAPER = DATA.register("wheat_ad",
             () -> AttachmentType.builder(() -> WheatAd.HIDDEN).build());
+    private static final Supplier<AttachmentType<CocoonPulse>> PULSE = DATA.register("cocoon_pulse",
+            () -> AttachmentType.builder(() -> CocoonPulse.RESET).build());
     private static final int SAMPLE_TICKS = 5;
+    private final int[] signIndex = new int[Interest.values().length];
+    private int sign = -1;
+    private int turns;
+    private CocoonPulse sent = CocoonPulse.RESET;
     private final WheatAdFeed ads = new WheatAdFeed();
     private final Set<BlockPos> visited = new HashSet<>();
     private BlockPos board;
@@ -64,6 +73,8 @@ public final class CocoonFeed {
     }
 
     private static void packets(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(CocoonPulse.TYPE, CocoonPulse.CODEC,
+                (pulse, context) -> context.player().setData(PULSE, pulse));
         event.registrar("1").playToClient(WheatAd.TYPE, WheatAd.CODEC,
                 (ad, context) -> context.player().setData(PAPER, ad));
         event.registrar("1").playToClient(CocoonView.TYPE, CocoonView.CODEC,
@@ -101,6 +112,23 @@ public final class CocoonFeed {
         return player.getData(PAPER);
     }
 
+    /** 当前读者的推荐档位、话题和路牌短句序号。 */
+    public static CocoonPulse pulse(Player player) {
+        return player.getData(PULSE);
+    }
+
+    private void update(ServerPlayer player, Stage stage) {
+        if (sent.stage() != stage || sent.interest() != ads.interest()
+                || sent.sign() != sign || sent.seen() != ads.shown()) {
+            sent = new CocoonPulse(stage, ads.interest(), sign, ads.shown());
+            PacketDistributor.sendToPlayer(player, sent);
+        }
+    }
+
+    private void updateCore(ServerPlayer player) {
+        update(player, Stage.of(ads.shown(), visited.size(), following));
+    }
+
     private static void jump(LivingEvent.LivingJumpEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && player.hasData(SESSION)
                 && player.onGround() && player.hurtTime == 0 && !player.hurtMarked
@@ -123,6 +151,7 @@ public final class CocoonFeed {
 
     private static void clear(ServerPlayer player) {
         player.getData(SESSION).ads.pause(player);
+        PacketDistributor.sendToPlayer(player, CocoonPulse.RESET);
         player.removeData(SESSION);
         PacketDistributor.sendToPlayer(player, CocoonView.CLEAR);
     }
@@ -152,6 +181,9 @@ public final class CocoonFeed {
         if (session != null) {
             if (!core) {
                 session.ads.pause(player);
+                if (session.sent.stage().active()) {
+                    session.update(player, Stage.OUTSIDE);
+                }
             }
             session.outsideTicks = inside ? 0 : session.outsideTicks + 1;
             if (session.outsideTicks >= 200) {
@@ -167,7 +199,10 @@ public final class CocoonFeed {
         int z = SectionPos.blockToSectionCoord(player.getBlockZ());
         if (session != null && (atSpring(player, x - 1, z) || atSpring(player, x + 1, z))) {
             int seen = session.ads.shown();
-            clear(player);
+            session.ads.pause(player);
+            PacketDistributor.sendToPlayer(player, CocoonView.CLEAR);
+            session.update(player, Stage.SPRING);
+            player.removeData(SESSION);
             player.getData(SESSION).quiet = true;
             if (seen == 0) {
                 tell(player, "different");
@@ -181,18 +216,25 @@ public final class CocoonFeed {
             for (var entity : chunk.getBlockEntities().values()) {
                 if (entity instanceof CocoonSignEntity sign && sign.natural()
                         && sign.getBlockPos().closerToCenterThan(player.position(), 6)) {
-                    player.getData(SESSION).approach(player, sign.getBlockPos());
+                    CocoonFeed reader = player.getData(SESSION);
+                    reader.approach(player, sign.getBlockPos());
+                    if (core) {
+                        reader.updateCore(player);
+                    }
                     return;
                 }
             }
         }
         if (session != null && session.board != null) {
             session.board = null;
+            session.sign = -1;
             session.turn = null;
             session.sync(player);
         }
         if (core) {
-            player.getData(SESSION).ads.sample(player, SAMPLE_TICKS);
+            CocoonFeed reader = player.getData(SESSION);
+            reader.ads.sample(player, SAMPLE_TICKS);
+            reader.updateCore(player);
         }
     }
 
@@ -220,10 +262,17 @@ public final class CocoonFeed {
             visited.add(pos);
         }
         board = pos;
+        turns = 0;
+        sign = ads.shown() == 0 && !following ? -1 : nextSign();
         turn = new Turn(player.getId());
         arrived = player.serverLevel().getGameTime();
         refreshUntil = 0;
         sync(player);
+    }
+
+    private int nextSign() {
+        int topic = ads.interest().ordinal();
+        return topic * 3 + signIndex[topic]++ % 3;
     }
 
     /** 只在牌和机关均通过权限检查后调用。拒绝也算一次对面包的兴趣。 */
@@ -240,7 +289,14 @@ public final class CocoonFeed {
             tell(player, REPLIES[session.refusals]);
             session.sync(player);
         }
-        session.ads.bread(session.refusals > 0);
+        session.turns = refuse ? 0 : session.turns + 1;
+        Interest choice = session.refusals >= 2 ? Interest.BOYCOTT
+                : session.refusals > 0 ? Interest.REJECT : Interest.FOLLOW;
+        session.ads.board(session.turns >= 3 ? Interest.SPIN : choice);
+        session.sign = session.nextSign();
+        if (player.serverLevel().getBiome(player.blockPosition()).is(CocoonWorldgen.BIOME)) {
+            session.updateCore(player);
+        }
         return session.turn;
     }
 

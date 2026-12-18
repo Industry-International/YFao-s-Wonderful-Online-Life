@@ -9,6 +9,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.yfao.network.CocoonPulse.Interest;
 import org.yfao.network.WheatAd;
 import org.yfao.network.WheatAd.Story;
 import org.yfao.worldgen.CocoonWorldgen;
@@ -50,6 +51,10 @@ final class WheatAdFeed {
         }
     }
 
+    private final int[] cardIndex = new int[Interest.values().length];
+    private Interest interest = Interest.WALK;
+    private boolean linked;
+    private int sinceLink;
     private Topic topic = Topic.EXIT;
     private int index;
     private boolean watched;
@@ -72,8 +77,14 @@ final class WheatAdFeed {
         return shown;
     }
 
-    void bread(boolean against) {
-        select(against ? Topic.ANTI : Topic.PRO);
+    Interest interest() {
+        return interest;
+    }
+
+    void board(Interest choice) {
+        interest = choice;
+        linked = true;
+        select(choice == Interest.REJECT || choice == Interest.BOYCOTT ? Topic.ANTI : Topic.PRO);
         skipped = false;
         replay = false;
     }
@@ -98,6 +109,8 @@ final class WheatAdFeed {
         }
         hide(player);
         select(Topic.SKIP);
+        interest = Interest.SKIP;
+        linked = true;
         skipped = true;
         pending = true;
         replay = false;
@@ -154,6 +167,9 @@ final class WheatAdFeed {
         }
         if (still == IDLE_TICKS && current.story() != Story.HIDDEN && !replay) {
             watched = true;
+            if (!linked) {
+                interest = Interest.STAY;
+            }
         }
         if (walked >= (shown == 0 ? FIRST_DISTANCE : NEXT_DISTANCE) || still >= IDLE_TICKS) {
             pending = true;
@@ -167,8 +183,23 @@ final class WheatAdFeed {
             nextAllowed = now + 10;
             return;
         }
-        if (!replay) {
-            last = nextStory();
+        if (replay) {
+            interest = Interest.BACK;
+            linked = true;
+        } else {
+            // 保留开场、首次跳过的教程和会员，以及原路折返的原片。插播不吃掉原话题页码。
+            if (!linked && still < IDLE_TICKS && topic == Topic.EXIT && walked >= NEXT_DISTANCE) {
+                interest = Interest.WALK;
+            }
+            boolean tutorial = topic == Topic.SKIP && index < 2;
+            if (!tutorial && (linked || sinceLink >= 6)) {
+                last = interest.card(cardIndex[interest.ordinal()]++);
+                sinceLink = 0;
+                linked = false;
+            } else {
+                last = nextStory();
+                sinceLink++;
+            }
         }
         current = new WheatAd(stalk, last, replay);
         PacketDistributor.sendToPlayer(player, current);

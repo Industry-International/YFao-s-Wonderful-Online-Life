@@ -1,0 +1,186 @@
+package org.yfao.client;
+
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.ChatType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.ChatVisiblity;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.yfao.block.CocoonFeed;
+import org.yfao.network.CocoonPulse;
+import org.yfao.network.CocoonPulse.Interest;
+import org.yfao.network.CocoonPulse.Stage;
+import org.yfao.wol;
+
+/** 聊天栏是本机的第三个推荐位。只记住原版队列内的对象，不另存消息正文。 */
+@EventBusSubscriber(modid = wol.MODID, value = Dist.CLIENT)
+public final class CocoonChat {
+    private static final String KEY = "cocoon." + wol.MODID + ".link.";
+    private static final int COOLDOWN = 120;
+    private static final int BATCH = 20;
+    private static final RandomSource RANDOM = RandomSource.create();
+    private static final Set<GuiMessage> FOLDED = Collections.newSetFromMap(new WeakHashMap<>());
+    private static Component candidate;
+    private static LocalPlayer owner;
+    private static Session session = new Session();
+
+    private CocoonChat() {}
+
+    // 只标记 NeoForge 已允许显示的普通他人发言。私聊、队聊、系统提示和自己的消息不参与。
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void received(ClientChatReceivedEvent.Player event) {
+        LocalPlayer reader = Minecraft.getInstance().player;
+        candidate = null;
+        var bound = event.getBoundChatType();
+        if (reader == null || event.isSystem() || reader.getUUID().equals(event.getSender())
+                || bound == null || !bound.chatType().is(ChatType.CHAT) || !enabled(reader)) {
+            return;
+        }
+        Stage stage = CocoonFeed.pulse(reader).stage();
+        if (stage.active() && RANDOM.nextInt(100) < stage.percent) {
+            candidate = event.getMessage();
+        }
+    }
+
+    /** 只在聊天框排版时调用；刷新窗口时仍折叠同一条，不重复计数。 */
+    public static boolean folded(GuiMessage message) {
+        if (candidate != null && candidate == message.content()) {
+            candidate = null;
+            FOLDED.add(message);
+            session.filter();
+            return true;
+        }
+        return !FOLDED.isEmpty() && FOLDED.contains(message);
+    }
+
+    private static boolean enabled(LocalPlayer reader) {
+        return reader.isAlive() && !reader.isSpectator()
+                && Minecraft.getInstance().options.chatVisibility().get() == ChatVisiblity.FULL;
+    }
+
+    private static void reveal() {
+        candidate = null;
+        if (!FOLDED.isEmpty()) {
+            FOLDED.clear();
+            Minecraft.getInstance().gui.getChat().rescaleChat();
+        }
+    }
+
+    @SubscribeEvent
+    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        reveal();
+        owner = null;
+        session = new Session();
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (owner != mc.player) {
+            reveal();
+            owner = mc.player;
+            session = new Session();
+        }
+        candidate = null;
+        if (owner == null || mc.isPaused()) return;
+        CocoonPulse pulse = CocoonFeed.pulse(owner);
+        if (!pulse.stage().active() || !enabled(owner)) {
+            reveal();
+            if (pulse.stage() == Stage.SPRING && session.stage != Stage.SPRING && enabled(owner)) {
+                session.report(pulse.seen());
+            }
+            if (pulse.stage() == Stage.RESET && session.stage != Stage.RESET) {
+                session = new Session();
+            }
+            session.pause(pulse.stage().active() ? Stage.OUTSIDE : pulse.stage());
+            return;
+        }
+        if (session.stage == Stage.SPRING) session = new Session();
+        session.advance(pulse);
+    }
+
+    private static void write(String label, Component text) {
+        Minecraft.getInstance().gui.getChat().addMessage(Component.translatable(KEY + label)
+                .withStyle(ChatFormatting.GOLD).append(" ").append(text.copy().withStyle(ChatFormatting.GRAY)));
+    }
+
+    private static final class Session {
+        private final int[] pushes = new int[Interest.values().length];
+        private final int[] offers = new int[Interest.values().length];
+        private int reasons = RANDOM.nextInt(24);
+        private Stage stage = Stage.RESET;
+        private int clock;
+        private int nextPush;
+        private int nextAllowed;
+        private int batchEnd;
+        private int pending;
+        private int filtered;
+        private int delivered;
+        private int readingTicks;
+        private boolean announced;
+
+        void pause(Stage next) {
+            stage = next;
+            pending = 0;
+        }
+
+        void filter() {
+            filtered++;
+            if (pending++ == 0) batchEnd = clock + BATCH;
+        }
+
+        void advance(CocoonPulse pulse) {
+            clock++;
+            Stage next = pulse.stage();
+            int topic = pulse.interest().ordinal();
+            if (stage != next) {
+                stage = next;
+                schedule();
+            }
+            if (CocoonFeed.paper(owner).story() != org.yfao.network.WheatAd.Story.HIDDEN) {
+                readingTicks++;
+            }
+            if (clock < nextAllowed) return;
+            if (pending > 0) {
+                if (clock < batchEnd) return;
+                Component reason = Component.translatable(KEY + "reason." + reasons++ % 24);
+                write("filter", Component.translatable(KEY + "batch", pending, reason));
+                write("recommend", Component.translatable(KEY + "offer." + (topic * 3 + offers[topic]++ % 3)));
+                pending = 0;
+            } else if (!announced && stage == Stage.SEALED) {
+                write("assistant", Component.translatable(KEY + "profile"));
+                announced = true;
+            } else if (clock >= nextPush) {
+                int variant = pushes[topic]++ % 6;
+                write("channel." + variant, Component.translatable(KEY + "push." + (topic * 6 + variant)));
+            } else {
+                return;
+            }
+            delivered++;
+            nextAllowed = clock + COOLDOWN;
+            schedule();
+        }
+
+        private void schedule() {
+            nextPush = clock + 20 * RANDOM.nextIntBetweenInclusive(stage.minSeconds, stage.maxSeconds);
+        }
+
+        void report(int seen) {
+            write("report", Component.translatable(KEY + "totals", seen + delivered, filtered,
+                    filtered * 2, readingTicks / 1200, readingTicks / 20 % 60));
+            write("assistant", Component.translatable(KEY + "restore"));
+        }
+    }
+}
