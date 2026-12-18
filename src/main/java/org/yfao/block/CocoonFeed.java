@@ -14,6 +14,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -22,10 +24,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.yfao.network.CocoonView;
 import org.yfao.network.CocoonView.Headline;
+import org.yfao.network.WheatAd;
 import org.yfao.wol;
 import org.yfao.worldgen.CocoonWorldgen;
 
-/** 只有服务器保留读者本轮走过的路口。两种附件均不序列化，也不随死亡复制。 */
+/** 只有服务器保留读者本轮走过的路口。附件均不序列化，也不随死亡复制。 */
 public final class CocoonFeed {
     private static final DeferredRegister<AttachmentType<?>> DATA =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, wol.MODID);
@@ -34,6 +37,10 @@ public final class CocoonFeed {
     private static final Supplier<AttachmentType<Page>> VIEW = DATA.register("cocoon_view",
             () -> AttachmentType.builder(() -> new Page(CocoonView.CLEAR, "")).build());
     private static final String[] REPLIES = {"follow", "less", "anti", "others", "trending"};
+    private static final Supplier<AttachmentType<WheatAd>> PAPER = DATA.register("wheat_ad",
+            () -> AttachmentType.builder(() -> WheatAd.HIDDEN).build());
+    private static final int SAMPLE_TICKS = 5;
+    private final WheatAdFeed ads = new WheatAdFeed();
     private final Set<BlockPos> visited = new HashSet<>();
     private BlockPos board;
     private Turn turn;
@@ -52,9 +59,13 @@ public final class CocoonFeed {
         bus.addListener(CocoonFeed::packets);
         NeoForge.EVENT_BUS.addListener(CocoonFeed::tick);
         NeoForge.EVENT_BUS.addListener(CocoonFeed::changeDimension);
+        NeoForge.EVENT_BUS.addListener(CocoonFeed::jump);
+        NeoForge.EVENT_BUS.addListener(CocoonFeed::knockBack);
     }
 
     private static void packets(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(WheatAd.TYPE, WheatAd.CODEC,
+                (ad, context) -> context.player().setData(PAPER, ad));
         event.registrar("1").playToClient(CocoonView.TYPE, CocoonView.CODEC,
                 (view, context) -> {
                     Player reader = context.player();
@@ -85,6 +96,25 @@ public final class CocoonFeed {
         return player.getData(VIEW);
     }
 
+    /** 当前读者唯一的麦穗纸片。仅供本地渲染。 */
+    public static WheatAd paper(Player player) {
+        return player.getData(PAPER);
+    }
+
+    private static void jump(LivingEvent.LivingJumpEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.hasData(SESSION)
+                && player.onGround() && player.hurtTime == 0 && !player.hurtMarked
+                && !player.isPassenger() && !player.getAbilities().flying && !player.isSpectator()) {
+            player.getData(SESSION).ads.jump(player);
+        }
+    }
+
+    private static void knockBack(LivingKnockBackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.hasData(SESSION)) {
+            player.getData(SESSION).ads.knockedBack(player);
+        }
+    }
+
     private static void changeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && player.hasData(SESSION)) {
             clear(player);
@@ -92,6 +122,7 @@ public final class CocoonFeed {
     }
 
     private static void clear(ServerPlayer player) {
+        player.getData(SESSION).ads.pause(player);
         player.removeData(SESSION);
         PacketDistributor.sendToPlayer(player, CocoonView.CLEAR);
     }
@@ -111,13 +142,17 @@ public final class CocoonFeed {
             }
             return;
         }
-        boolean checkNearby = player.tickCount % 5 == 0;
+        boolean checkNearby = player.tickCount % SAMPLE_TICKS == 0;
         if (session == null && !checkNearby) {
             return;
         }
         var biome = level.getBiome(player.blockPosition());
-        boolean inside = biome.is(CocoonWorldgen.BIOME) || biome.is(CocoonWorldgen.EDGE);
+        boolean core = biome.is(CocoonWorldgen.BIOME);
+        boolean inside = core || biome.is(CocoonWorldgen.EDGE);
         if (session != null) {
+            if (!core) {
+                session.ads.pause(player);
+            }
             session.outsideTicks = inside ? 0 : session.outsideTicks + 1;
             if (session.outsideTicks >= 200) {
                 clear(player);
@@ -131,9 +166,14 @@ public final class CocoonFeed {
         int x = SectionPos.blockToSectionCoord(player.getBlockX());
         int z = SectionPos.blockToSectionCoord(player.getBlockZ());
         if (session != null && (atSpring(player, x - 1, z) || atSpring(player, x + 1, z))) {
+            int seen = session.ads.shown();
             clear(player);
             player.getData(SESSION).quiet = true;
-            tell(player, "different");
+            if (seen == 0) {
+                tell(player, "different");
+            } else {
+                player.displayClientMessage(Component.translatable("cocoon." + wol.MODID + ".ad.summary", seen), true);
+            }
             return;
         }
         LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
@@ -151,6 +191,9 @@ public final class CocoonFeed {
             session.turn = null;
             session.sync(player);
         }
+        if (core) {
+            player.getData(SESSION).ads.sample(player, SAMPLE_TICKS);
+        }
     }
 
     private static boolean atSpring(ServerPlayer player, int x, int z) {
@@ -166,6 +209,7 @@ public final class CocoonFeed {
     }
 
     private void approach(ServerPlayer player, BlockPos pos) {
+        ads.pause(player);
         if (pos.equals(board)) {
             return;
         }
@@ -196,6 +240,7 @@ public final class CocoonFeed {
             tell(player, REPLIES[session.refusals]);
             session.sync(player);
         }
+        session.ads.bread(session.refusals > 0);
         return session.turn;
     }
 
