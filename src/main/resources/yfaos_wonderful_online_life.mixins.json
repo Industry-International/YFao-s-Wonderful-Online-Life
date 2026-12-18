@@ -8,7 +8,9 @@
     "NoiseBasedChunkGeneratorMixin",
     "CocoonBiomeSourceMixin"
   ],
-  "client": [],
+  "client": [
+    "CocoonChatMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },

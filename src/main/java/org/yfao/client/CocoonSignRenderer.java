@@ -98,6 +98,13 @@ public final class CocoonSignRenderer implements BlockEntityRenderer<CocoonSignE
         Component label = personal ? headline(page, refresh)
                 : Component.translatable("block." + wol.MODID + ".cocoon_sign.line" + sign.labelIndex());
         float age = time - view.arrived() + partialTick;
+        // 先回应上一段路上的行为，投票前还原该站原题；手放牌不参与。
+        if (personal && !refresh && age < 45) {
+            int line = CocoonFeed.pulse(player).sign();
+            if (line >= 0) {
+                label = Component.translatable(KEY + "link.sign." + line);
+            }
+        }
         Component poll = null;
         if (personal && view.voting() && !refresh && age >= 60) {
             poll = Component.translatable(KEY + (age < 100 ? "support" : "voters"));
