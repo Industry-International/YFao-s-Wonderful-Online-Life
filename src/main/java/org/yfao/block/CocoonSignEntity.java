@@ -1,11 +1,13 @@
 package org.yfao.block;
 
+import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -18,10 +20,15 @@ import org.yfao.registry.CocoonSigns;
 /** 每次落扣只推进一档。空闲时无需每刻调用，区块保存时保留待转次数。 */
 public final class CocoonSignEntity extends BlockEntity {
     public static final int TURN_TICKS = 10;
-    private static final int AD_COUNT = 12;
+    private static final int AD_COUNT = 36;
+    private static final int MAX_TURNS = 4;
     private int turns;
     private long started;
     private BlockPos sheaf;
+    private boolean opened;
+    private final CocoonFeed.Turn[] pending = new CocoonFeed.Turn[MAX_TURNS];
+    private CocoonFeed.Turn lastTurn;
+    private int streak;
 
     /** 按位置固定广告。每隔 64 格给文案错开一位，避免相邻路口和并排放置的牌子撞词。 */
     public int labelIndex() {
@@ -38,14 +45,42 @@ public final class CocoonSignEntity extends BlockEntity {
         if (new ChunkPos(worldPosition).equals(new ChunkPos(pos))
                 && Math.abs(pos.getY() - worldPosition.getY()) <= 8 && pos.getX() != worldPosition.getX()) {
             sheaf = pos.immutable();
+            opened = false;
             setChanged();
         }
     }
 
+    boolean natural() {
+        return sheaf != null;
+    }
+
+    boolean atOpenSpring(BlockPos feet) {
+        if (!opened || sheaf == null || Math.abs(feet.getY() - sheaf.getY()) > 8) {
+            return false;
+        }
+        // 麦束在横路第 7 格，林泉在第 16 格。以泉区而非水方块为准，兼容坡面。
+        int dx = feet.getX() - (sheaf.getX() + (sheaf.getX() > worldPosition.getX() ? 9 : -9));
+        int dz = feet.getZ() - sheaf.getZ();
+        return dx * dx + dz * dz <= 16;
+    }
+
     void requestTurn(ServerLevel server, Player player) {
-        if (turns >= 4 || (sheaf != null && (!server.mayInteract(player, sheaf)
-                || !server.mayInteract(player, sheaf.above())))) {
+        if (natural() && !opened && (!server.mayInteract(player, sheaf)
+                || !server.mayInteract(player, sheaf.above()))) {
             return;
+        }
+        if (natural() && player.isShiftKeyDown() && player.getMainHandItem().isEmpty()
+                && player.getOffhandItem().isEmpty()) {
+            if (player instanceof ServerPlayer reader) {
+                CocoonFeed.interact(reader, worldPosition, true);
+            }
+            return;
+        }
+        if (turns >= MAX_TURNS) {
+            return;
+        }
+        if (natural() && player instanceof ServerPlayer reader) {
+            pending[turns] = CocoonFeed.interact(reader, worldPosition, false);
         }
         if (++turns == 1) {
             begin(server);
@@ -64,17 +99,28 @@ public final class CocoonSignEntity extends BlockEntity {
         if (turns == 0) {
             return;
         }
+        // 存档恢复的档位没有操作者，只转牌。新操作从队尾排入，按真正落扣的顺序计数。
+        CocoonFeed.Turn actor = pending[0];
         turns--;
+        System.arraycopy(pending, 1, pending, 0, turns);
+        pending[turns] = null;
         BlockState next = getBlockState().setValue(CocoonSignBlock.FACING,
                 getBlockState().getValue(CocoonSignBlock.FACING).getClockWise());
         server.setBlock(worldPosition, next, Block.UPDATE_CLIENTS);
         server.playSound(null, worldPosition, SoundEvents.WOODEN_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.55F, 0.8F);
-        if (sheaf != null && next.getValue(CocoonSignBlock.FACING) ==
+        if (natural() && !opened && next.getValue(CocoonSignBlock.FACING) ==
                 (sheaf.getX() > worldPosition.getX() ? Direction.EAST : Direction.WEST)) {
-            if (server.getBlockState(sheaf).getBlock() instanceof WheatSheafBlock wheat) {
-                wheat.part(server, sheaf);
+            if (server.getBlockState(sheaf).getBlock() instanceof WheatSheafBlock wheat && wheat.part(server, sheaf)) {
+                opened = true;
+            } else {
+                sheaf = null;
             }
-            sheaf = null;
+        }
+        streak = actor == lastTurn ? streak + 1 : 1;
+        lastTurn = actor;
+        if (actor != null && streak == 4) {
+            actor.refresh(server);
+            streak = 0;
         }
         if (turns > 0) {
             begin(server);
@@ -93,18 +139,25 @@ public final class CocoonSignEntity extends BlockEntity {
         tag.putInt("Turns", turns);
         tag.putLong("Started", started);
         if (sheaf != null) {
-            tag.putLong("Sheaf", sheaf.asLong());
+            tag.putLong(opened ? "OpenedSheaf" : "Sheaf", sheaf.asLong());
         }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        turns = Math.clamp(tag.getInt("Turns"), 0, 4);
+        turns = Math.clamp(tag.getInt("Turns"), 0, MAX_TURNS);
         started = tag.getLong("Started");
+        Arrays.fill(pending, null);
+        lastTurn = null;
+        streak = 0;
         sheaf = null;
+        opened = false;
         if (tag.contains("Sheaf", CompoundTag.TAG_LONG)) {
             bindSheaf(BlockPos.of(tag.getLong("Sheaf")));
+        } else if (tag.contains("OpenedSheaf", CompoundTag.TAG_LONG)) {
+            bindSheaf(BlockPos.of(tag.getLong("OpenedSheaf")));
+            opened = natural();
         }
     }
 
