@@ -22,6 +22,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 import net.minecraft.world.level.material.Fluids;
 import org.yfao.block.CocoonSignBlock;
 import org.yfao.block.CocoonSignEntity;
+import org.yfao.block.StrawFriendBlock;
 import org.yfao.block.WheatSheafBlock;
 import org.yfao.registry.CocoonSigns;
 
@@ -162,8 +163,60 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
             if (level.getBlockEntity(board) instanceof CocoonSignEntity sign) {
                 sign.bindSheaf(sheaf);
                 DoublePlantBlock.placeAt(level, wheat, sheaf, Block.UPDATE_CLIENTS);
+                placeFriend(level, base, exit);
             }
         }
+    }
+
+    // 与麦束分居主路两侧，避开转轴扫掠区。只替换草和本群系的高麦，不削坡。
+    private static void placeFriend(WorldGenLevel level, BlockPos sign, Direction exit) {
+        Direction away = exit.getOpposite();
+        for (int steps = 3; steps <= 5; steps++) {
+            BlockPos column = sign.relative(away, steps);
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
+            if (Math.abs(y - sign.getY()) > 1 || y + 2 >= level.getMaxBuildHeight()) continue;
+            BlockPos base = new BlockPos(column.getX(), y, column.getZ());
+            BlockState foot = level.getBlockState(base.below());
+            if (!foot.is(BlockTags.DIRT) || !level.getBiome(base).is(CocoonWorldgen.BIOME)) continue;
+            BlockState friend = CocoonSigns.FRIEND.get().defaultBlockState()
+                    .setValue(StrawFriendBlock.NATURAL, true).setValue(StrawFriendBlock.FACING, exit);
+            if (!friend.canSurvive(level, base) || !clearForFriend(level, base)) continue;
+            // 袖口和举牌会探进相邻麦秆。仅给这两只手留出一格纵深，保留地形和麦墙机关。
+            for (int side : new int[]{-1, 1}) {
+                BlockPos shoulder = base.offset(0, 1, side);
+                clearSleeve(level, shoulder);
+                clearSleeve(level, shoulder.relative(exit));
+            }
+            for (int part = 0; part < 3; part++) {
+                level.setBlock(base.above(part), friend.setValue(StrawFriendBlock.PART, part), Block.UPDATE_CLIENTS);
+                // 上两段只是占位，不保留世界生成器为 EntityBlock 预留的空数据。
+                if (part > 0) level.getChunk(base).removeBlockEntity(base.above(part));
+            }
+            // 世界生成时先解析底座的延迟标记，首次加载区块即可找到绘制锚点。
+            level.getBlockEntity(base);
+            return;
+        }
+    }
+
+    private static void clearSleeve(WorldGenLevel level, BlockPos shoulder) {
+        BlockState wheat = level.getBlockState(shoulder);
+        if (!wheat.is(CocoonWorldgen.TALL_WHEAT.get())) return;
+        BlockPos foot = wheat.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER ? shoulder : shoulder.below();
+        if (level.getBlockState(foot).is(wheat.getBlock()) && level.getBlockState(foot.above()).is(wheat.getBlock())) {
+            level.setBlock(foot.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(foot, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private static boolean clearForFriend(WorldGenLevel level, BlockPos base) {
+        for (int side = -1; side <= 1; side++) {
+            for (int h = side == 0 ? 0 : 1; h <= 2; h++) {
+                BlockState state = level.getBlockState(base.offset(0, h, side));
+                if (!state.isAir() && !state.is(Blocks.SHORT_GRASS)
+                        && !state.is(CocoonWorldgen.TALL_WHEAT.get())) return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isRoadBase(BlockState ground) {

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [ { "type": "minecraft:item", "name": "yfaos_wonderful_online_life:straw_friend" } ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "yfaos_wonderful_online_life:straw_friend",
+          "properties": { "part": "0" }
+        },
+        { "condition": "minecraft:survives_explosion" }
+      ]
+    }
+  ]
+}
