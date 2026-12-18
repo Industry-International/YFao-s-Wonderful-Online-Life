@@ -1,5 +1,7 @@
 package org.yfao.worldgen;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -38,7 +40,7 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos sign = null;
         BlockPos sheaf = null;
-        boolean hasFlower = false;
+        List<BlockPos> banks = new ArrayList<>();
         boolean placed = false;
         for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
             FieldLayout.Row row = layout.at(z);
@@ -59,7 +61,7 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
                 int across = row.across(x);
                 int distance = square(across - FieldLayout.SPRING_OFFSET) + square(row.along());
                 BlockState ground = level.getBlockState(pos.below());
-                if (distance > 36 && row.road(across) && isRoadBase(ground)) {
+                if (distance > FieldLayout.SHORE_SQUARED && row.road(across) && isRoadBase(ground)) {
                     int top = pave(level, pos, random);
                     if (row.along() == 0 && across == 7) {
                         sheaf = new BlockPos(x, top, z);
@@ -72,16 +74,19 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 placed = true;
                 int edge = row.bend() - across;
-                if (distance <= 36) {
+                if (distance <= FieldLayout.SHORE_SQUARED) {
                     decorateSpring(context, pos, distance, across, row.along());
+                    if (distance > FieldLayout.POOL_SQUARED && distance <= 16 && row.along() != 0) {
+                        banks.add(pos.immutable());
+                    }
                 } else if (row.along() == -3 && (edge == 2 || edge == 3)) {
                     setBlock(level, pos, Blocks.HAY_BLOCK.defaultBlockState());
                     if (edge == 3) {
                         setBlock(level, pos.above(), Blocks.HAY_BLOCK.defaultBlockState());
                     }
                 } else if (across == 6 && Math.abs(row.along()) == 1) {
-                    setBlock(level, pos, Blocks.CORNFLOWER.defaultBlockState());
-                    hasFlower = true;
+                    // 原路口花位留空，侧面也能看见束带。
+                    continue;
                 } else if (row.signSite(across)) {
                     sign = pos.immutable();
                 } else if (row.keepClear(across)) {
@@ -94,7 +99,10 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        if (sign != null && sheaf != null && hasFlower) {
+        if (!banks.isEmpty()) {
+            plantShore(level, banks, random);
+        }
+        if (sign != null && sheaf != null) {
             placeJunction(level, sign, sheaf);
         }
         return placed;
@@ -202,7 +210,7 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
                                 BlockPos pos, int distance, int across, int along) {
         WorldGenLevel level = context.level();
         RandomSource random = context.random();
-        if (distance <= 6) {
+        if (distance <= FieldLayout.POOL_SQUARED) {
             BlockPos bed = pos.below();
             if (holdsWater(level, bed)) {
                 setBlock(level, bed, Blocks.WATER.defaultBlockState());
@@ -211,9 +219,38 @@ final class CocoonFieldsFeature extends Feature<NoneFeatureConfiguration> {
         } else if (Math.abs(along) == 4 && across == FieldLayout.SPRING_OFFSET + 1) {
             level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolderOrThrow(TreeFeatures.OAK)
                     .value().place(level, context.chunkGenerator(), random, pos.immutable());
-        } else if (along != 0 && random.nextInt(6) == 0) {
-            setBlock(level, pos, Blocks.CORNFLOWER.defaultBlockState());
         }
+    }
+
+    // 泉区整个落在一个区块内，等池水与岸树都就位后再抽取花位，避免先扫到的半岸缺花。
+    private void plantShore(WorldGenLevel level, List<BlockPos> banks, RandomSource random) {
+        int remaining = 2 + random.nextInt(3);
+        BlockState flower = CocoonWorldgen.FLOWER.get().defaultBlockState();
+        while (remaining > 0 && !banks.isEmpty()) {
+            BlockPos pos = banks.remove(random.nextInt(banks.size()));
+            if (!level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above()) || !flower.canSurvive(level, pos)) {
+                continue;
+            }
+            if (besidePool(level, pos)) {
+                setBlock(level, pos, flower);
+                remaining--;
+            }
+        }
+    }
+
+    private static boolean besidePool(WorldGenLevel level, BlockPos pos) {
+        int x = (pos.getX() & 15) - 8;
+        int z = (pos.getZ() & 15) - 8;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (square(x + dx) + square(z + dz) > FieldLayout.POOL_SQUARED) continue;
+                BlockPos water = pos.offset(dx, -1, dz);
+                if (level.getBlockState(water).is(Blocks.WATER) || level.getBlockState(water.below()).is(Blocks.WATER)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // 只在地面能兜住水的地方开浅池，不封洞、不覆盖其他结构。

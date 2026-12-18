@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "yfaos_wonderful_online_life:item/creative_tab"
+  }
+}

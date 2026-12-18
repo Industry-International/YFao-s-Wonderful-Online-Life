@@ -54,16 +54,6 @@ public final class CocoonSignEntity extends BlockEntity {
         return sheaf != null;
     }
 
-    boolean atOpenSpring(BlockPos feet) {
-        if (!opened || sheaf == null || Math.abs(feet.getY() - sheaf.getY()) > 8) {
-            return false;
-        }
-        // 麦束在横路第 7 格，林泉在第 16 格。以泉区而非水方块为准，兼容坡面。
-        int dx = feet.getX() - (sheaf.getX() + (sheaf.getX() > worldPosition.getX() ? 9 : -9));
-        int dz = feet.getZ() - sheaf.getZ();
-        return dx * dx + dz * dz <= 16;
-    }
-
     void requestTurn(ServerLevel server, Player player) {
         if (natural() && !opened && (!server.mayInteract(player, sheaf)
                 || !server.mayInteract(player, sheaf.above()))) {

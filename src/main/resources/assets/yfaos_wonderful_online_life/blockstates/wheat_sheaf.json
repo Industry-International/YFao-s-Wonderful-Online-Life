@@ -1,5 +1,6 @@
 {
   "multipart": [
+    { "when": { "natural": "true", "half": "upper", "open": "false" }, "apply": { "model": "yfaos_wonderful_online_life:block/wheat_sheaf_band" } },
     { "when": { "half": "lower", "open": "false" }, "apply": { "model": "yfaos_wonderful_online_life:block/tall_wheat_lower" } },
     { "when": { "half": "upper", "open": "false" }, "apply": { "model": "yfaos_wonderful_online_life:block/tall_wheat_upper" } },
     { "when": { "half": "lower", "open": "false" }, "apply": { "model": "yfaos_wonderful_online_life:block/wheat_sheaf_lower" } },

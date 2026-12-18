@@ -194,23 +194,23 @@ public final class CocoonFeed {
         if (!checkNearby || (session == null && !inside) || (session != null && session.quiet)) {
             return;
         }
-        // 天然牌在区块中央，读牌半径六格。泉眼在东西相邻区块，沿用生成时的出口位置。
-        int x = SectionPos.blockToSectionCoord(player.getBlockX());
-        int z = SectionPos.blockToSectionCoord(player.getBlockZ());
-        if (session != null && (atSpring(player, x - 1, z) || atSpring(player, x + 1, z))) {
-            int seen = session.ads.shown();
-            session.ads.pause(player);
-            PacketDistributor.sendToPlayer(player, CocoonView.CLEAR);
-            session.update(player, Stage.SPRING);
-            player.removeData(SESSION);
-            player.getData(SESSION).quiet = true;
-            if (seen == 0) {
-                tell(player, "different");
-            } else {
-                player.displayClientMessage(Component.translatable("cocoon." + wol.MODID + ".ad.summary", seen), true);
+        // 直接抵达林泉也可停播；尚无会话的玩家只获得清静，不生成空报告。
+        if (CocoonWorldgen.atSpring(level, player.blockPosition())) {
+            if (session != null) {
+                session.ads.pause(player);
+                PacketDistributor.sendToPlayer(player, CocoonView.CLEAR);
+                session.update(player, Stage.SPRING);
+                int seen = session.ads.shown();
+                if (seen > 0) {
+                    player.displayClientMessage(Component.translatable("cocoon." + wol.MODID + ".ad.summary", seen), true);
+                }
+                player.removeData(SESSION);
             }
+            player.getData(SESSION).quiet = true;
             return;
         }
+        int x = SectionPos.blockToSectionCoord(player.getBlockX());
+        int z = SectionPos.blockToSectionCoord(player.getBlockZ());
         LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
         if (chunk != null) {
             for (var entity : chunk.getBlockEntities().values()) {
@@ -236,18 +236,6 @@ public final class CocoonFeed {
             reader.ads.sample(player, SAMPLE_TICKS);
             reader.updateCore(player);
         }
-    }
-
-    private static boolean atSpring(ServerPlayer player, int x, int z) {
-        LevelChunk chunk = player.serverLevel().getChunkSource().getChunkNow(x, z);
-        if (chunk != null) {
-            for (var entity : chunk.getBlockEntities().values()) {
-                if (entity instanceof CocoonSignEntity sign && sign.atOpenSpring(player.blockPosition())) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     private void approach(ServerPlayer player, BlockPos pos) {
