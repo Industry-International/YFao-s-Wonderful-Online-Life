@@ -644,5 +644,9 @@
   "subtitles.yfaos_wonderful_online_life.wheel": "Wooden wheel creaks",
   "subtitles.yfaos_wonderful_online_life.wild": "Bird sings",
   "subtitles.yfaos_wonderful_online_life.call": "Bird repeats a familiar tune",
-  "subtitles.yfaos_wonderful_online_life.answer": "Bird finishes its song"
+  "subtitles.yfaos_wonderful_online_life.answer": "Bird finishes its song",
+  "block.yfaos_wonderful_online_life.straw_friend": "Straw Fellow",
+  "block.yfaos_wonderful_online_life.straw_friend.time": "Time spent staring",
+  "block.yfaos_wonderful_online_life.straw_friend.seconds": "%s s",
+  "block.yfaos_wonderful_online_life.straw_friend.best": "Personal best"
 }

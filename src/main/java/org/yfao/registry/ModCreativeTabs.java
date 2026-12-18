@@ -23,6 +23,7 @@ public final class ModCreativeTabs {
             new Entry(CocoonWorldgen.TALL_WHEAT, CreativeModeTabs.NATURAL_BLOCKS, Items.TALL_GRASS),
             new Entry(CocoonWorldgen.SHEAF, CreativeModeTabs.NATURAL_BLOCKS, Items.HAY_BLOCK),
             new Entry(CocoonSigns.SIGN, CreativeModeTabs.FUNCTIONAL_BLOCKS, Items.WARPED_HANGING_SIGN),
+            new Entry(CocoonSigns.FRIEND, CreativeModeTabs.FUNCTIONAL_BLOCKS, Items.ARMOR_STAND),
             new Entry(CocoonWorldgen.FLOWER, CreativeModeTabs.NATURAL_BLOCKS, Items.CORNFLOWER),
             new Entry(ModBlocks.ECHO_ROCK_ITEM, CreativeModeTabs.FUNCTIONAL_BLOCKS, Items.JUKEBOX),
             new Entry(EchoStoneRegistry.ITEM, CreativeModeTabs.TOOLS_AND_UTILITIES, Items.WIND_CHARGE),

@@ -642,5 +642,9 @@
   "subtitles.yfaos_wonderful_online_life.wheel": "木轮吱呀",
   "subtitles.yfaos_wonderful_online_life.wild": "鸟儿啼鸣",
   "subtitles.yfaos_wonderful_online_life.call": "鸟鸣似曾相识",
-  "subtitles.yfaos_wonderful_online_life.answer": "鸟儿补上最后一声"
+  "subtitles.yfaos_wonderful_online_life.answer": "鸟儿补上最后一声",
+  "block.yfaos_wonderful_online_life.straw_friend": "稻友",
+  "block.yfaos_wonderful_online_life.straw_friend.time": "您已观看本稻草人",
+  "block.yfaos_wonderful_online_life.straw_friend.seconds": "%s 秒",
+  "block.yfaos_wonderful_online_life.straw_friend.best": "个人最佳"
 }

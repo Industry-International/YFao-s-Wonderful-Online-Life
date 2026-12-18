@@ -111,6 +111,16 @@ public final class CocoonChat {
         session.advance(pulse);
     }
 
+    /** 只有看着身边的天然稻友时才邀赛，和其他推送共用冷却。 */
+    static boolean invite(LocalPlayer player) {
+        if (!enabled(player) || session.clock < session.nextAllowed) return false;
+        write("channel.1", Component.translatable(KEY + "push.19"));
+        session.delivered++;
+        session.nextAllowed = session.clock + COOLDOWN;
+        session.schedule();
+        return true;
+    }
+
     private static void write(String label, Component text) {
         Minecraft.getInstance().gui.getChat().addMessage(Component.translatable(KEY + label)
                 .withStyle(ChatFormatting.GOLD).append(" ").append(text.copy().withStyle(ChatFormatting.GRAY)));
@@ -164,6 +174,7 @@ public final class CocoonChat {
                 announced = true;
             } else if (clock >= nextPush) {
                 int variant = pushes[topic]++ % 6;
+                if (topic == Interest.STAY.ordinal() && variant == 1) variant = pushes[topic]++ % 6;
                 write("channel." + variant, Component.translatable(KEY + "push." + (topic * 6 + variant)));
             } else {
                 return;
