@@ -21,6 +21,10 @@ final class FieldLayout {
         return Math.floorMod(delta + SPACING / 2, SPACING) - SPACING / 2;
     }
 
+    int lane(int x) {
+        return x - centered(x - originX);
+    }
+
     Row at(int z) {
         int along = centered(z - originZ);
         int junction = Math.floorDiv(z - originZ + SPACING / 2, SPACING);

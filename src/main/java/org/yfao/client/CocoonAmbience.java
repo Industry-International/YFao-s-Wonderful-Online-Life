@@ -133,7 +133,7 @@ public final class CocoonAmbience {
                 sing("pair", 0.23F);
                 unfinished = true;
             }
-        } else if (core && pulse.stage().active()) {
+        } else if ((core || edge) && pulse.stage().active()) {
             pairDelay = 0;
             recommend(pulse);
         } else {
@@ -178,7 +178,7 @@ public final class CocoonAmbience {
         if (resume) {
             sing("answer", 0.27F);
             unfinished = resume = false;
-            cooldown = 400;
+            cooldown = edge ? 620 : 400;
             nextWild = 170;
             nextCall = 420 + random.nextInt(180);
             return;
@@ -194,16 +194,16 @@ public final class CocoonAmbience {
                         ? switch (refrain % 3) { case 1 -> "wheel"; case 2 -> "straw"; default -> "call"; }
                         : "call";
             };
-            sing(voice, 0.26F);
+            sing(voice, edge ? 0.14F : 0.26F);
             extended |= interest == Interest.STAY;
             replayed |= interest == Interest.BACK;
             heard = true;
             refrain++;
-            cooldown = 400;
+            cooldown = edge ? 620 : 400;
             nextCall = 420 + random.nextInt(180);
             nextWild = 130 + random.nextInt(90);
         } else if (nextWild == 0 && nextCall > 60 && pulse.stage() != Stage.SEALED) {
-            sing("wild", 0.18F);
+            sing("wild", edge ? 0.10F : 0.18F);
             nextWild = switch (pulse.stage()) {
                 case TARGETED -> 360;
                 case INTERESTED -> 250;
