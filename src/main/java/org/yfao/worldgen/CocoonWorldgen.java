@@ -10,6 +10,8 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -38,6 +40,11 @@ public final class CocoonWorldgen {
                     .pushReaction(PushReaction.DESTROY));
 
     private CocoonWorldgen() {}
+
+    /** 纸片只夹在高秆麦上半株，永远不占用麦束机关。 */
+    public static boolean isWheatTip(BlockState state) {
+        return state.is(TALL_WHEAT.get()) && state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER;
+    }
 
     /** 在模组总线上注册田野特征和对应物品。 */
     public static void register(IEventBus bus) {
