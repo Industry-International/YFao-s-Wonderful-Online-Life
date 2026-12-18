@@ -27,6 +27,7 @@ import org.yfao.network.CocoonPulse.Interest;
 import org.yfao.network.CocoonPulse.Stage;
 import org.yfao.network.CocoonView;
 import org.yfao.network.CocoonView.Headline;
+import org.yfao.network.SpringSound;
 import org.yfao.network.WheatAd;
 import org.yfao.wol;
 import org.yfao.worldgen.CocoonWorldgen;
@@ -44,6 +45,8 @@ public final class CocoonFeed {
             () -> AttachmentType.builder(() -> WheatAd.HIDDEN).build());
     private static final Supplier<AttachmentType<CocoonPulse>> PULSE = DATA.register("cocoon_pulse",
             () -> AttachmentType.builder(() -> CocoonPulse.RESET).build());
+    private static final Supplier<AttachmentType<SpringSound>> WATER = DATA.register("spring_sound",
+            () -> AttachmentType.builder(() -> SpringSound.NONE).build());
     private static final int SAMPLE_TICKS = 5;
     private final int[] signIndex = new int[Interest.values().length];
     private int sign = -1;
@@ -73,6 +76,8 @@ public final class CocoonFeed {
     }
 
     private static void packets(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").optional().playToClient(SpringSound.TYPE, SpringSound.CODEC,
+                (sound, context) -> context.player().setData(WATER, sound));
         event.registrar("1").playToClient(CocoonPulse.TYPE, CocoonPulse.CODEC,
                 (pulse, context) -> context.player().setData(PULSE, pulse));
         event.registrar("1").playToClient(WheatAd.TYPE, WheatAd.CODEC,
@@ -117,6 +122,19 @@ public final class CocoonFeed {
         return player.getData(PULSE);
     }
 
+    /** 位置只供本地混音，净区仍由服务端裁定。 */
+    public static SpringSound water(Player player) {
+        return player.getData(WATER);
+    }
+
+    private static void setWater(ServerPlayer player, SpringSound water) {
+        if (water.equals(water(player))) return;
+        player.setData(WATER, water);
+        if (player.connection.hasChannel(SpringSound.TYPE)) {
+            PacketDistributor.sendToPlayer(player, water);
+        }
+    }
+
     private void update(ServerPlayer player, Stage stage) {
         if (sent.stage() != stage || sent.interest() != ads.interest()
                 || sent.sign() != sign || sent.seen() != ads.shown()) {
@@ -150,6 +168,7 @@ public final class CocoonFeed {
     }
 
     private static void clear(ServerPlayer player) {
+        setWater(player, SpringSound.NONE);
         player.getData(SESSION).ads.pause(player);
         PacketDistributor.sendToPlayer(player, CocoonPulse.RESET);
         player.removeData(SESSION);
@@ -191,11 +210,13 @@ public final class CocoonFeed {
                 return;
             }
         }
-        if (!checkNearby || (session == null && !inside) || (session != null && session.quiet)) {
-            return;
-        }
+        if (!checkNearby || (session == null && !inside)) return;
+        // 即使推荐已暂停，也要更新岸边远近和离开林泉时的淡出。
+        SpringSound spring = CocoonWorldgen.nearbySpring(level, player.blockPosition());
+        setWater(player, spring);
+        if (session != null && session.quiet) return;
         // 直接抵达林泉也可停播；尚无会话的玩家只获得清静，不生成空报告。
-        if (CocoonWorldgen.atSpring(level, player.blockPosition())) {
+        if (spring.quiet()) {
             if (session != null) {
                 session.ads.pause(player);
                 PacketDistributor.sendToPlayer(player, CocoonView.CLEAR);

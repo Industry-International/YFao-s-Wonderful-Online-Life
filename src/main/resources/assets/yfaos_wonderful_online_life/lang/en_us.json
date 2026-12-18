@@ -637,5 +637,12 @@
   "block.yfaos_wonderful_online_life.wheat_sheaf": "Wheat Sheaf",
   "block.yfaos_wonderful_online_life.recommend_me_not": "Recommend-Me-Not",
   "block.yfaos_wonderful_online_life.recommend_me_not.paid": "Paid promotion: 0",
-  "block.yfaos_wonderful_online_life.recommend_me_not.organic": "Organic reach: You."
+  "block.yfaos_wonderful_online_life.recommend_me_not.organic": "Organic reach: You.",
+  "subtitles.yfaos_wonderful_online_life.wheat": "Wheat rustles",
+  "subtitles.yfaos_wonderful_online_life.creek": "Stream burbles",
+  "subtitles.yfaos_wonderful_online_life.lap": "Water laps at the bank",
+  "subtitles.yfaos_wonderful_online_life.wheel": "Wooden wheel creaks",
+  "subtitles.yfaos_wonderful_online_life.wild": "Bird sings",
+  "subtitles.yfaos_wonderful_online_life.call": "Bird repeats a familiar tune",
+  "subtitles.yfaos_wonderful_online_life.answer": "Bird finishes its song"
 }

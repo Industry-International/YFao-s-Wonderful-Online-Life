@@ -26,6 +26,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.yfao.block.QuantumFlowerBlock;
 import org.yfao.block.WheatSheafBlock;
+import org.yfao.network.SpringSound;
 import org.yfao.registry.CocoonSigns;
 import org.yfao.wol;
 
@@ -55,32 +56,39 @@ public final class CocoonWorldgen {
 
     private CocoonWorldgen() {}
 
-    /** 仅在林泉布局内检查本区块浅池的地表水，不依赖木牌状态或现存花朵。 */
+    /** 判定净区与定位声源共用同一片真实水面，摘花、移栽和转牌都不改变结果。 */
     public static boolean atSpring(ServerLevel level, BlockPos feet) {
+        return nearbySpring(level, feet).quiet();
+    }
+
+    /** 每五刻最多检查一个已加载区块的 21 列池底，找离脚下最近的水面。 */
+    public static SpringSound nearbySpring(ServerLevel level, BlockPos feet) {
         FieldLayout.Row row = new FieldLayout(level.getSeed()).at(feet.getZ());
         int dx = (row.across(feet.getX()) - FieldLayout.SPRING_OFFSET) * row.side();
         int dz = row.along();
-        if (dx * dx + dz * dz > FieldLayout.SHORE_SQUARED || !level.hasChunkAt(feet)) {
-            return false;
-        }
+        int distance = dx * dx + dz * dz;
+        // 水池半径不足 2.5 格，溪声从水边向外传播 8 格。
+        if (distance > 11 * 11) return SpringSound.NONE;
         int x = feet.getX() - dx;
         int z = feet.getZ() - dz;
+        if (!level.hasChunk(x >> 4, z >> 4)) return SpringSound.NONE;
         BlockPos.MutableBlockPos water = new BlockPos.MutableBlockPos();
-        // 泉心在区块中央。先试中心列，再试坡地上能留住水的偏心列。
-        for (int radius = 0; radius <= 2; radius++) {
-            for (int i = -radius; i <= radius; i++) {
-                for (int k = -radius; k <= radius; k++) {
-                    if (Math.max(Math.abs(i), Math.abs(k)) != radius
-                            || i * i + k * k > FieldLayout.POOL_SQUARED) continue;
-                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + i, z + k) - 1;
-                    if (Math.abs(feet.getY() - y) <= 4 && level.getBlockState(water.set(x + i, y, z + k)).is(Blocks.WATER)
-                            && level.getBiome(water).is(BIOME)) {
-                        return true;
-                    }
+        BlockPos nearest = null;
+        double best = Double.MAX_VALUE;
+        for (int i = -2; i <= 2; i++) {
+            for (int k = -2; k <= 2; k++) {
+                if (i * i + k * k > FieldLayout.POOL_SQUARED) continue;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + i, z + k) - 1;
+                if (Math.abs(feet.getY() - y) > 4) continue;
+                water.set(x + i, y, z + k);
+                double d = feet.distSqr(water);
+                if (d < best && level.getBlockState(water).is(Blocks.WATER) && level.getBiome(water).is(BIOME)) {
+                    nearest = water.immutable();
+                    best = d;
                 }
             }
         }
-        return false;
+        return nearest == null ? SpringSound.NONE : new SpringSound(nearest, distance <= FieldLayout.SHORE_SQUARED);
     }
 
     /** 纸片只夹在高秆麦上半株，永远不占用麦束机关。 */
