@@ -1,11 +1,14 @@
 package org.yfao.client;
 
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.GuiMessage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
@@ -20,6 +23,8 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.yfao.block.CocoonFeed;
 import org.yfao.network.CocoonPulse;
+import org.yfao.network.CrossingNotice;
+import org.yfao.worldgen.CocoonWorldgen;
 import org.yfao.network.CocoonPulse.Interest;
 import org.yfao.network.CocoonPulse.Stage;
 import org.yfao.wol;
@@ -96,8 +101,16 @@ public final class CocoonChat {
         candidate = null;
         if (owner == null || mc.isPaused()) return;
         CocoonPulse pulse = CocoonFeed.pulse(owner);
+        CrossingNotice notice = CocoonFeed.takeNotice(owner);
         if (!pulse.stage().active() || !enabled(owner)) {
             reveal();
+            // 从桥上跳进原版河道后，推荐已暂停。只处理这一次落水，不恢复聊天折叠或后续推送。
+            if (pulse.stage() == Stage.OUTSIDE && notice == CrossingNotice.SPLASH && enabled(owner)
+                    && session.clock >= session.nextAllowed) {
+                write("assistant", Component.translatable(KEY + "bridge.splash"));
+                session.nextAllowed = session.clock + COOLDOWN;
+                session.delivered++;
+            }
             if (pulse.stage() == Stage.SPRING && session.stage != Stage.SPRING && enabled(owner)) {
                 session.report(pulse.seen());
             }
@@ -108,6 +121,7 @@ public final class CocoonChat {
             return;
         }
         if (session.stage == Stage.SPRING) session = new Session();
+        session.route(notice);
         session.advance(pulse);
     }
 
@@ -141,7 +155,52 @@ public final class CocoonChat {
         private int readingTicks;
         private boolean announced;
 
+        private boolean atEdge;
+        private boolean inField;
+        private boolean left;
+        private int visits;
+        private int idle;
+        private BlockPos last;
+        private int migration;
+        private String context;
+
+        void route(CrossingNotice crossing) {
+            var pos = owner.blockPosition();
+            var area = owner.level().getBiome(pos);
+            boolean edge = area.is(CocoonWorldgen.EDGE);
+            boolean core = area.is(CocoonWorldgen.BIOME);
+            context = null;
+            if (edge && !atEdge) {
+                visits++;
+                if (inField) context = "edge." + LEAVING[RANDOM.nextInt(LEAVING.length)];
+                else if (left) context = visits >= 3 ? "edge.repeat" : "edge.return";
+                else context = "edge." + OPENING[RANDOM.nextInt(OPENING.length)];
+            } else if (core && atEdge) {
+                context = "edge.approach";
+            }
+            if (edge && pos.equals(last)) {
+                if (++idle == 60) {
+                    for (var p : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 1, 2))) {
+                        if (owner.level().getBlockState(p).is(BlockTags.LOGS)) {
+                            context = "edge.tree";
+                            break;
+                        }
+                    }
+                }
+            } else idle = 0;
+            last = pos;
+            atEdge = edge;
+            inField = core;
+            if (crossing != null) context = "bridge." + crossing.name().toLowerCase(Locale.ROOT);
+        }
+
+        private static final String[] LEAVING = {"exit", "ten", "queue", "outer"};
+        private static final String[] OPENING = {"enter", "welcome", "defaults", "experience"};
+
         void pause(Stage next) {
+            if (next == Stage.OUTSIDE) left = true;
+            atEdge = inField = false;
+            migration = 0;
             stage = next;
             pending = 0;
         }
@@ -162,6 +221,10 @@ public final class CocoonChat {
             if (CocoonFeed.paper(owner).story() != org.yfao.network.WheatAd.Story.HIDDEN) {
                 readingTicks++;
             }
+            // 三句迁移算一次推送；中途离开或进泉立即终止。
+            if (migration > 0 && (--migration == 20 || migration == 0)) {
+                write("assistant", Component.translatable(KEY + (migration == 20 ? "bridge.restore" : "bridge.done")));
+            }
             if (clock < nextAllowed) return;
             if (pending > 0) {
                 if (clock < batchEnd) return;
@@ -169,6 +232,9 @@ public final class CocoonChat {
                 write("filter", Component.translatable(KEY + "batch", pending, reason));
                 write("recommend", Component.translatable(KEY + "offer." + (topic * 3 + offers[topic]++ % 3)));
                 pending = 0;
+            } else if (context != null) {
+                write("assistant", Component.translatable(KEY + context));
+                if ("bridge.migrate".equals(context)) migration = 40;
             } else if (!announced && stage == Stage.SEALED) {
                 write("assistant", Component.translatable(KEY + "profile"));
                 announced = true;

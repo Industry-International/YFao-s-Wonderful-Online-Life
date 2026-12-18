@@ -269,7 +269,11 @@ final class WheatAdFeed {
                 }
                 BlockPos pos = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, column).below();
                 if (Math.abs(pos.getY() - column.getY()) > 1 || !CocoonWorldgen.isWheatTip(level.getBlockState(pos))
-                        || !level.getBiome(pos).is(CocoonWorldgen.BIOME) || !inFront(player, pos)) {
+                        || !inFront(player, pos)) {
+                    continue;
+                }
+                var biome = level.getBiome(pos);
+                if (!biome.is(CocoonWorldgen.BIOME) && !biome.is(CocoonWorldgen.EDGE)) {
                     continue;
                 }
                 Vec3 center = WheatAd.center(pos);

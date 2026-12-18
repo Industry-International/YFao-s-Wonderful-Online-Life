@@ -105,5 +105,6 @@ public final class CocoonWorldgen {
         PARTICLES.register(bus);
         FEATURES.register("cocoon_fields", CocoonFieldsFeature::new);
         FEATURES.register(bus);
+        CocoonBridges.register(bus);
     }
 }

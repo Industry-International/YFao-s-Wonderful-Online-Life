@@ -1,6 +1,7 @@
 package org.yfao.block;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -26,6 +27,8 @@ import org.yfao.network.CocoonPulse;
 import org.yfao.network.CocoonPulse.Interest;
 import org.yfao.network.CocoonPulse.Stage;
 import org.yfao.network.CocoonView;
+import org.yfao.network.CrossingNotice;
+import org.yfao.worldgen.CocoonBridges;
 import org.yfao.network.CocoonView.Headline;
 import org.yfao.network.SpringSound;
 import org.yfao.network.WheatAd;
@@ -47,6 +50,9 @@ public final class CocoonFeed {
             () -> AttachmentType.builder(() -> CocoonPulse.RESET).build());
     private static final Supplier<AttachmentType<SpringSound>> WATER = DATA.register("spring_sound",
             () -> AttachmentType.builder(() -> SpringSound.NONE).build());
+    private static final Supplier<AttachmentType<Optional<CrossingNotice>>> NOTICE = DATA.register(
+            "crossing_notice", () -> AttachmentType.builder(() -> Optional.<CrossingNotice>empty()).build());
+    private final CocoonCrossing crossing = new CocoonCrossing();
     private static final int SAMPLE_TICKS = 5;
     private final int[] signIndex = new int[Interest.values().length];
     private int sign = -1;
@@ -76,6 +82,8 @@ public final class CocoonFeed {
     }
 
     private static void packets(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").optional().playToClient(CrossingNotice.TYPE, CrossingNotice.CODEC,
+                (notice, context) -> context.player().setData(NOTICE, java.util.Optional.of(notice)));
         event.registrar("1").optional().playToClient(SpringSound.TYPE, SpringSound.CODEC,
                 (sound, context) -> context.player().setData(WATER, sound));
         event.registrar("1").playToClient(CocoonPulse.TYPE, CocoonPulse.CODEC,
@@ -127,6 +135,11 @@ public final class CocoonFeed {
         return player.getData(WATER);
     }
 
+    /** 客户端只消费一次，同一帧收到的旧提示不排队。 */
+    public static CrossingNotice takeNotice(Player player) {
+        return player.hasData(NOTICE) ? player.removeData(NOTICE).orElse(null) : null;
+    }
+
     private static void setWater(ServerPlayer player, SpringSound water) {
         if (water.equals(water(player))) return;
         player.setData(WATER, water);
@@ -143,7 +156,7 @@ public final class CocoonFeed {
         }
     }
 
-    private void updateCore(ServerPlayer player) {
+    private void updateFeed(ServerPlayer player) {
         update(player, Stage.of(ads.shown(), visited.size(), following));
     }
 
@@ -195,10 +208,11 @@ public final class CocoonFeed {
             return;
         }
         var biome = level.getBiome(player.blockPosition());
-        boolean core = biome.is(CocoonWorldgen.BIOME);
-        boolean inside = core || biome.is(CocoonWorldgen.EDGE);
+        boolean field = biome.is(CocoonWorldgen.BIOME) || biome.is(CocoonWorldgen.EDGE);
+        var row = field && !checkNearby ? null : CocoonBridges.at(level, player.blockPosition());
+        boolean inside = field || row != null;
         if (session != null) {
-            if (!core) {
+            if (!inside) {
                 session.ads.pause(player);
                 if (session.sent.stage().active()) {
                     session.update(player, Stage.OUTSIDE);
@@ -230,6 +244,7 @@ public final class CocoonFeed {
             player.getData(SESSION).quiet = true;
             return;
         }
+        player.getData(SESSION).crossing.sample(player, row);
         int x = SectionPos.blockToSectionCoord(player.getBlockX());
         int z = SectionPos.blockToSectionCoord(player.getBlockZ());
         LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
@@ -239,8 +254,8 @@ public final class CocoonFeed {
                         && sign.getBlockPos().closerToCenterThan(player.position(), 6)) {
                     CocoonFeed reader = player.getData(SESSION);
                     reader.approach(player, sign.getBlockPos());
-                    if (core) {
-                        reader.updateCore(player);
+                    if (inside) {
+                        reader.updateFeed(player);
                     }
                     return;
                 }
@@ -252,10 +267,10 @@ public final class CocoonFeed {
             session.turn = null;
             session.sync(player);
         }
-        if (core) {
+        if (inside) {
             CocoonFeed reader = player.getData(SESSION);
             reader.ads.sample(player, SAMPLE_TICKS);
-            reader.updateCore(player);
+            reader.updateFeed(player);
         }
     }
 
@@ -303,8 +318,9 @@ public final class CocoonFeed {
                 : session.refusals > 0 ? Interest.REJECT : Interest.FOLLOW;
         session.ads.board(session.turns >= 3 ? Interest.SPIN : choice);
         session.sign = session.nextSign();
-        if (player.serverLevel().getBiome(player.blockPosition()).is(CocoonWorldgen.BIOME)) {
-            session.updateCore(player);
+        var biome = player.serverLevel().getBiome(player.blockPosition());
+        if (biome.is(CocoonWorldgen.BIOME) || biome.is(CocoonWorldgen.EDGE)) {
+            session.updateFeed(player);
         }
         return session.turn;
     }
