@@ -1,4 +1,20 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "yfaos_wonderful_online_life:item/cocoon_sign" }
+  "textures": {
+    "layer0": "yfaos_wonderful_online_life:item/cocoon_sign"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 220032
+      },
+      "model": "yfaos_wonderful_online_life:item/creative_tab"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 220033
+      },
+      "model": "yfaos_wonderful_online_life:item/cocoon_sign_base"
+    }
+  ]
 }

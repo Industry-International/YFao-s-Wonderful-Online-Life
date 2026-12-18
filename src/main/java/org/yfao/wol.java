@@ -26,7 +26,6 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -34,6 +33,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import org.yfao.registry.ModBlocks;
+import org.yfao.registry.ModCreativeTabs;
 import org.yfao.registry.EchoStoneRegistry;
 import org.yfao.registry.CocoonSigns;
 import org.yfao.message.GroundMessages;
@@ -65,11 +65,8 @@ public class wol {
             CREATIVE_MODE_TABS.register("example_tab", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.yfaos_wonderful_online_life"))
                     .withTabsBefore(CreativeModeTabs.COMBAT)
-                    .icon(() -> EchoStoneRegistry.ITEM.get().getDefaultInstance())
-                    .displayItems((parameters, output) -> {
-                        output.accept(ModBlocks.ECHO_ROCK_ITEM);
-                        output.accept(EchoStoneRegistry.ITEM);
-                    })
+                    .icon(ModCreativeTabs::icon)
+                    .displayItems(ModCreativeTabs::displayItems)
                     .build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
@@ -95,8 +92,7 @@ public class wol {
         // Do not add this line if there are no @SubscribeEvent-annotated functions in this class, like onServerStarting() below.
         NeoForge.EVENT_BUS.register(this);
 
-        // Register the item to a creative tab
-        modEventBus.addListener(this::addCreative);
+        modEventBus.addListener(ModCreativeTabs::addToVanilla);
 
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
@@ -111,11 +107,6 @@ public class wol {
         LOGGER.info(Config.magicNumberIntroduction + Config.magicNumber);
 
         Config.items.forEach((item) -> LOGGER.info("ITEM >> {}", item.toString()));
-    }
-
-    // Add the example block item to the building blocks tab
-    private void addCreative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) event.accept(EXAMPLE_BLOCK_ITEM);
     }
 
     // You can use SubscribeEvent and let the Event Bus discover methods to call

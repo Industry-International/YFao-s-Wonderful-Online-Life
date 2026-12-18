@@ -8,7 +8,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.biome.Biome;
@@ -23,7 +22,6 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.yfao.block.QuantumFlowerBlock;
@@ -46,11 +44,11 @@ public final class CocoonWorldgen {
             QuantumFlowerBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE)
                     .noCollission().noOcclusion().instabreak().sound(SoundType.GRASS)
                     .pushReaction(PushReaction.DESTROY));
-    static final DeferredBlock<DoublePlantBlock> TALL_WHEAT = wol.BLOCKS.registerBlock("tall_wheat",
+    public static final DeferredBlock<DoublePlantBlock> TALL_WHEAT = wol.BLOCKS.registerBlock("tall_wheat",
             DoublePlantBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
                     .noCollission().instabreak().sound(SoundType.CROP).offsetType(BlockBehaviour.OffsetType.XZ)
                     .pushReaction(PushReaction.DESTROY));
-    static final DeferredBlock<WheatSheafBlock> SHEAF = wol.BLOCKS.registerBlock("wheat_sheaf",
+    public static final DeferredBlock<WheatSheafBlock> SHEAF = wol.BLOCKS.registerBlock("wheat_sheaf",
             WheatSheafBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
                     .noOcclusion().forceSolidOff().strength(0.4F).sound(SoundType.CROP)
                     .pushReaction(PushReaction.DESTROY));
@@ -97,17 +95,7 @@ public final class CocoonWorldgen {
         wol.ITEMS.register("cocoon_sign", () -> new DoubleHighBlockItem(CocoonSigns.SIGN.get(), new Item.Properties()));
         wol.ITEMS.registerSimpleBlockItem(FLOWER);
         PARTICLES.register(bus);
-        bus.addListener(CocoonWorldgen::addCreative);
         FEATURES.register("cocoon_fields", CocoonFieldsFeature::new);
         FEATURES.register(bus);
-    }
-
-    private static void addCreative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
-            event.accept(TALL_WHEAT.get());
-            event.accept(SHEAF.get());
-        } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-            event.accept(CocoonSigns.SIGN.get());
-        }
     }
 }
