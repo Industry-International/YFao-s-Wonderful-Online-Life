@@ -58,11 +58,11 @@ public final class WheatSheafBlock extends DoublePlantBlock {
         return state.is(this) && state.getValue(NATURAL) && state.getValue(HALF) == half && state.getValue(OPEN) == open;
     }
 
-    void part(ServerLevel level, BlockPos pos) {
+    boolean part(ServerLevel level, BlockPos pos) {
         BlockState bottom = level.getBlockState(pos);
         BlockState top = level.getBlockState(pos.above());
         if (!matches(bottom, DoubleBlockHalf.LOWER, false) || !matches(top, DoubleBlockHalf.UPPER, false)) {
-            return;
+            return false;
         }
         level.setBlock(pos, bottom.setValue(OPEN, true), UPDATE_CLIENTS);
         level.setBlock(pos.above(), top.setValue(OPEN, true), UPDATE_CLIENTS);
@@ -73,6 +73,7 @@ public final class WheatSheafBlock extends DoublePlantBlock {
                     5, 0.18, 0.22, 0.08, 0.035);
         }
         level.scheduleTick(pos, this, 6);
+        return true;
     }
 
     @Override

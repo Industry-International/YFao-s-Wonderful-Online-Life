@@ -10,6 +10,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import org.yfao.block.CocoonFeed;
 import org.yfao.block.CocoonSignBlock;
 import org.yfao.block.CocoonSignEntity;
 import org.yfao.wol;
@@ -28,5 +29,6 @@ public final class CocoonSigns {
     /** 与入口的方块注册共用模组总线。 */
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
+        CocoonFeed.register(bus);
     }
 }
