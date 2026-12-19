@@ -36,37 +36,50 @@ public final class CommentCanyonTerrain {
         int floor = seaLevel + 5;
         int offset = Math.floorMod(seed, VALLEY_SPACING);
 
+        int[] decks = new int[3];
         for (int z = minZ; z < minZ + 16; z++) {
             for (int x = minX; x < minX + 16; x++) {
-                int surface = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15);
-                if (surface <= seaLevel || !biomes.getBiome(pos.set(x, surface + 1, z)).is(ModBiomes.COMMENT_CANYON)) {
-                    continue;
-                }
-
                 int across = centeredOffset(x + offset, VALLEY_SPACING);
                 int distance = Math.abs(across);
                 if (distance > 23) {
                     continue;
                 }
+                int surface = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15);
+                if (surface <= seaLevel || !biomes.getBiome(pos.set(x, surface + 1, z)).is(ModBiomes.COMMENT_CANYON)) {
+                    continue;
+                }
+
                 int along = centeredOffset(z + offset + (across < 0 ? 10 : 0), STACK_SPACING);
                 int relief = Math.max(0, distance - FLOOR_HALF_WIDTH);
                 int wall = Math.min(22, relief * 3);
-                int target = Math.max(floor + wall, surface - MAX_DEPTH);
-                int blend = Math.min(4, 24 - distance);
-                if (!isCanyonCross(biomes, pos, x, surface + 1, z, 4)) {
-                    blend = Math.min(blend, 1);
+                if (distance > 16 && distance <= 22) {
+                    // 只让外围岩脊缓慢起伏，内侧步道和回声岩坐标固定。
+                    int profile = (int) (seed ^ (seed >>> 32)) + Math.floorDiv(x + offset + 40, VALLEY_SPACING) * 31;
+                    int variation = Math.round(4 * rockEdge(z, 18, profile + Integer.signum(across)) - 2);
+                    wall += Mth.clamp(variation, 16 - distance, distance - 16);
                 }
+                int target = Math.max(floor + wall, surface - MAX_DEPTH);
                 if (distance <= FLOOR_HALF_WIDTH) {
                     target = Math.min(target, surface);
                 } else {
                     // 只在已有高地附近补足岩壁，上限随原地表降低，避免从低地拔出等高岩墙。
                     target = Math.min(target, surface + Math.min(9, Math.max(0, surface - floor)));
                 }
-                target = surface + (target - surface) * blend / 4;
+                if (target != surface) {
+                    int blend = Math.min(4, 24 - distance);
+                    // 用世界坐标探测四周的群系，在过渡带分级收敛，不访问邻区块的地表。
+                    for (int radius = blend; radius > 0; radius--) {
+                        if (isCanyonCross(biomes, pos, x, surface + 1, z, radius)) {
+                            break;
+                        }
+                        blend = radius - 1;
+                    }
+                    target = surface + (target - surface) * blend / 4;
+                }
                 if (target == surface && (target < floor || distance > 15)) {
                     continue;
                 }
-                shapeColumn(chunk, pos, x, z, surface, target, floor, distance, along, offset);
+                shapeColumn(chunk, pos, x, z, surface, target, floor, distance, along, offset, decks);
                 placeEchoRock(chunk, pos, floor, distance, along, across);
             }
         }
@@ -105,7 +118,7 @@ public final class CommentCanyonTerrain {
 
     private static void shapeColumn(
             ChunkAccess chunk, BlockPos.MutableBlockPos pos, int x, int z, int surface, int target,
-            int floor, int distance, int along, int offset) {
+            int floor, int distance, int along, int offset, int[] decks) {
         int entry = distance >= 13 && distance <= 15 && along >= -16 && along < -9
                 ? 15 + (-9 - along) : -1;
         int upperRamp = distance >= 10 && distance <= 12 && along >= 13 && along <= 17
@@ -122,7 +135,6 @@ public final class CommentCanyonTerrain {
         boolean middleRecess = middleInset > 0 && distance >= 8 && distance < 8 + middleInset
                 && target >= floor + 2 * LEVEL_HEIGHT;
         boolean middleRib = middleRecess && Math.abs(along + 2) <= 1 && distance >= 10;
-        int[] decks = {-1, -1, -1};
         for (int level = 1; level <= 3; level++) {
             int deck = deckHeight(distance, along, level, x, z, offset);
             if (level == 3) {
@@ -132,13 +144,12 @@ public final class CommentCanyonTerrain {
             } else {
                 deck = middleRamp > LEVEL_HEIGHT ? -1 : Math.max(deck, exit);
             }
-            if (deck >= 0 && floor + deck <= target) {
-                decks[level - 1] = floor + deck;
-            }
+            decks[level - 1] = deck >= 0 && floor + deck <= target ? floor + deck : -1;
         }
         pos.set(x, target, z);
         // 逐格写入实心岩层，再在岩台上方留出三格净空。上层台面保留为真正的悬挑。
-        int bottom = target - 3;
+        // 抬升超过四格时，将新增部分接回原地表；岩台和凹口的净空仍由下方单独切出。
+        int bottom = Math.min(target - 3, surface + 1);
         int middleDeck = floor + 2 * LEVEL_HEIGHT;
         if (middleRecess) {
             bottom = Math.min(bottom, middleDeck - 1);
@@ -166,7 +177,9 @@ public final class CommentCanyonTerrain {
         int lip = 6 + (level - 1) * 2;
         int start = -17 + (level - 1) * 4;
         int end = 6 + (level - 1) * 3;
-        if (level == 2 && distance >= 13 && distance <= 15 && along >= 10 && along <= 17) {
+        // 上层坡道抵达中层时，向谷心多留一格绕行带，避开可能落在弯道的熔岩。
+        if (level == 2 && distance >= 12 && distance <= 15 && along >= 10 && along <= 17
+                && (distance > 12 || along <= 13)) {
             return 10;
         }
         if (level == 1 && distance >= 6 && distance <= 8 && along >= -18 && along <= -17) {

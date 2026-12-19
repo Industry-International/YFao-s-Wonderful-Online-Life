@@ -109,13 +109,56 @@ def available_port():
         return sock.getsockname()[1]
 
 
-def generate(run):
+def survey_boxes(located, seed):
+    """对齐区块，4 批覆盖 512×512；固定旧验收区域也要完整落盘。"""
+    x, _, z = located
+    left, top = (x // 16 - 16) * 16, (z // 16 - 16) * 16
+    for dx in range(0, 512, 256):
+        for dz in range(0, 512, 256):
+            yield left + dx, top + dz, left + dx + 255, top + dz + 255
+    if seed == SEED:
+        yield -5264, -4608, -5025, -4385
+        yield -5024, -4608, -4913, -4385
+
+
+def wait_for_box(command, box):
+    """轮询确认整个矩形可读取；一次加载请求超时后，重新申请并从头检测。"""
+    x1, z1, x2, z2 = box
+    bounds = " ".join(map(str, box))
+
+    def ready_now(check):
+        while not re.search(r"The time is \d+", command(check, log=False)):
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.25)
+        return True
+
+    for attempt in range(2):
+        if attempt:
+            command("forceload remove " + bounds)
+            time.sleep(1)
+        result = command("forceload add " + bounds)
+        if not result.lower().startswith("marked"):
+            raise RuntimeError(result)
+        deadline = time.monotonic() + 90
+        for cx in range(x1 // 16, x2 // 16 + 1):
+            ready = " ".join(f"if loaded {cx * 16} 80 {cz * 16}" for cz in range(z1 // 16, z2 // 16 + 1))
+            check = f"execute {ready} run time query gametime"
+            if not ready_now(check):
+                break
+        else:
+            return attempt
+    raise TimeoutError(f"区块未就绪：{cx}, {z1//16}..{z2//16}")
+
+
+def generate(run, seed=SEED, survey=False, reverse=False, project=None, first_batch=False):
+    project = project or ROOT
     password = secrets.token_hex(16)
     port = available_port()
     (run / "eula.txt").write_text("eula=true\n", encoding="ascii")
     (run / "server.properties").write_text(
         f"server-ip=127.0.0.1\nserver-port=0\nenable-rcon=true\nrcon.port={port}\nrcon.password={password}\n"
-        f"level-name=canyon\nlevel-seed={SEED}\nlevel-type=minecraft:normal\n"
+        f"level-name=canyon\nlevel-seed={seed}\nlevel-type=minecraft:normal\n"
         "online-mode=false\nview-distance=4\nsimulation-distance=4\nspawn-chunk-radius=0\n",
         encoding="ascii")
     init = run / "isolated.init.gradle"
@@ -123,18 +166,23 @@ def generate(run):
         "allprojects { afterEvaluate { neoForge.runs.named('server') {\n"
         "    gameDirectory = new File(System.getenv('CANYON_TEST_DIRECTORY'))\n"
         "} } }\n", encoding="ascii")
-    wrapper = str(ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew"))
-    args = [wrapper, "--no-daemon", "--no-configuration-cache", "-I", str(init), "runServer"]
+    wrapper = str(project / ("gradlew.bat" if os.name == "nt" else "gradlew"))
+    args = [wrapper, "--no-configuration-cache", "-I", str(init), "runServer"]
+    if os.name != "nt" and not os.access(wrapper, os.X_OK):
+        args.insert(0, "sh")
+    if os.getenv("CANYON_OFFLINE") == "1":
+        args.insert(-1, "--offline")
     env = dict(os.environ, CANYON_TEST_DIRECTORY=str(run))
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
     with (run / "server-console.log").open("wb") as console:
-        process = subprocess.Popen(args, cwd=ROOT, env=env, stdout=console,
+        process = subprocess.Popen(args, cwd=project, env=env, stdout=console,
                                    stderr=subprocess.STDOUT, creationflags=flags,
                                    start_new_session=os.name != "nt")
-        def command(value):
+        def command(value, log=True):
             response = rcon(port, password, value)
-            with (run / "commands.log").open("a", encoding="utf-8") as log:
-                log.write(f"> {value}\n{response}\n")
+            if log:
+                with (run / "commands.log").open("a", encoding="utf-8") as stream:
+                    stream.write(f"> {value}\n{response}\n")
             return response
 
         try:
@@ -149,17 +197,33 @@ def generate(run):
                     time.sleep(1)
             else:
                 raise TimeoutError("服务端启动超时")
-            result = command(f"execute positioned 0 100 0 run locate biome {BIOME}")
-            match = re.search(r"\[(-?\d+),\s*(-?\d+),\s*(-?\d+)\]", result)
-            if not match:
+            for ox, oz in [(0, 0), (12000, 0), (-12000, 0), (0, 12000), (0, -12000)]:
+                result = command(f"execute positioned {ox} 100 {oz} run locate biome {BIOME}")
+                match = re.search(r"\[(-?\d+),\s*(-?\d+),\s*(-?\d+)\]", result)
+                if match:
+                    break
+            else:
                 raise RuntimeError(f"无法定位群系：{result}")
             located = tuple(map(int, match.groups()))
             lx, _, lz = located
-            for box in [(lx - 48, lz - 48, lx + 48, lz + 48),
-                        (-5248, -4592, -5008, -4400), (-5008, -4592, -4928, -4400)]:
-                result = command("forceload add " + " ".join(map(str, box)))
-                if "Marked" not in result:
-                    raise RuntimeError(result)
+            print(f"{seed}: {located}", flush=True)
+            boxes = list(survey_boxes(located, seed)) if survey else [
+                (lx - 48, lz - 48, lx + 48, lz + 48),
+                (-5248, -4592, -5008, -4400), (-5008, -4592, -4928, -4400)]
+            if first_batch:
+                boxes = boxes[:1]
+            if reverse:
+                boxes.reverse()
+            start = time.monotonic()
+            retries = 0
+            for box in boxes:
+                retries += wait_for_box(command, box)
+                if survey:
+                    command("forceload remove " + " ".join(map(str, box)))
+            elapsed = time.monotonic() - start
+            (run / "sample.json").write_text(json.dumps(
+                {"seed": seed, "located": located, "boxes": boxes,
+                 "seconds": elapsed, "retries": retries}), encoding="utf-8")
             command("save-all flush")
             command("stop")
             if process.wait(timeout=60) != 0:
@@ -216,6 +280,15 @@ def route(world, center, z0, side, floor, levels):
     return None
 
 
+def standing_decks(world, center, z0, side, floor):
+    """按落脚面和三格净空提取三层岩台，单点验收与批量检测共用。"""
+    return [{(x, y, z) for r in range(6, 16)
+             for x in (center + side * r,)
+             for z in range(z0 - 18, z0 + 15)
+             if world.stands(x, y, z) and world.block(x, y, z).endswith("terracotta")}
+            for y in (floor + 5, floor + 10, floor + 15)]
+
+
 def inspect(world, located):
     floor = 68
     offset = SEED % 80
@@ -230,17 +303,10 @@ def inspect(world, located):
                 for z0 in range(zmin, zmax + 1):
                     if (z0 + offset + (10 if side < 0 else 0)) % 48:
                         continue
-                    levels = []
-                    spans = []
-                    for level in (1, 2, 3):
-                        y = floor + 5 * level
-                        cells = {(x, y, z) for r in range(6, 16)
-                                 for x in (center + side * r,)
-                                 for z in range(z0 - 18, z0 + 15)
-                                 if world.stands(x, y, z) and world.block(x, y, z).endswith("terracotta")}
-                        levels.append(cells)
-                        spans.append(sorted({z for x, _, z in cells if abs(x - center) == 12
-                                             and z <= z0 + 6 + (level - 1) * 3}))
+                    levels = standing_decks(world, center, z0, side, floor)
+                    spans = [sorted({z for x, _, z in cells if abs(x - center) == 12
+                                     and z <= z0 + 6 + level * 3})
+                             for level, cells in enumerate(levels)]
                     overlaps = [
                         sorted((x, y, z) for x, y, z in levels[level]
                                if (x, y + 5, z) in levels[level + 1])
