@@ -1,57 +1,114 @@
 {
   "ambientocclusion": false,
-  "render_type": "minecraft:translucent",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "petal": "yfaos_wonderful_online_life:block/recommend_me_not",
-    "particle": "#petal"
+    "flower": "yfaos_wonderful_online_life:block/recommend_me_not",
+    "particle": "#flower"
   },
   "elements": [
-    {"from": [7.45, 0, 7.5], "to": [8.45, 4.5, 8.5], "faces": {"up": {"uv": [0, 0, 4, 4], "texture": "#petal"}, "down": {"uv": [0, 0, 4, 4], "texture": "#petal"}, "north": {"uv": [0, 0, 4, 4], "texture": "#petal"}, "south": {"uv": [0, 0, 4, 4], "texture": "#petal"}, "east": {"uv": [0, 0, 4, 4], "texture": "#petal"}, "west": {"uv": [0, 0, 4, 4], "texture": "#petal"}}},
-    {"from": [7.45, 4.5, 7.5], "to": [8.45, 7.3, 8.5], "rotation": {"angle": -22.5, "axis": "z", "origin": [7.95, 4.5, 8]}, "faces": {"up": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "down": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "north": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "south": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "east": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "west": {"uv": [4, 0, 8, 4], "texture": "#petal"}}},
-    {"from": [8.45, 6.95, 7.5], "to": [9.45, 9.4, 8.5], "faces": {"up": {"uv": [0, 0, 4, 4], "texture": "#petal"}, "down": {"uv": [0, 0, 4, 4], "texture": "#petal"}, "north": {"uv": [0, 0, 4, 4], "texture": "#petal"}, "south": {"uv": [0, 0, 4, 4], "texture": "#petal"}, "east": {"uv": [0, 0, 4, 4], "texture": "#petal"}, "west": {"uv": [0, 0, 4, 4], "texture": "#petal"}}},
-    {"from": [8.45, 9.15, 7.5], "to": [9.45, 11.1, 8.5], "rotation": {"angle": 22.5, "axis": "z", "origin": [8.95, 9.15, 8]}, "faces": {"up": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "down": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "north": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "south": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "east": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "west": {"uv": [4, 0, 8, 4], "texture": "#petal"}}},
-    {"from": [4.7, 2.8, 7.05], "to": [7.8, 3.55, 8.95], "rotation": {"angle": -22.5, "axis": "z", "origin": [7.8, 3.15, 8]}, "faces": {"up": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "down": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "north": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "south": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "east": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "west": {"uv": [4, 0, 8, 4], "texture": "#petal"}}},
-    {"from": [3.45, 2.8, 7.55], "to": [4.7, 3.55, 8.45], "rotation": {"angle": -22.5, "axis": "z", "origin": [7.8, 3.15, 8]}, "faces": {"up": {"uv": [8, 0, 12, 4], "texture": "#petal"}, "down": {"uv": [8, 0, 12, 4], "texture": "#petal"}, "north": {"uv": [8, 0, 12, 4], "texture": "#petal"}, "south": {"uv": [8, 0, 12, 4], "texture": "#petal"}, "east": {"uv": [8, 0, 12, 4], "texture": "#petal"}, "west": {"uv": [8, 0, 12, 4], "texture": "#petal"}}},
-    {"from": [8.15, 5.25, 7.2], "to": [11.55, 6, 8.85], "rotation": {"angle": 22.5, "axis": "z", "origin": [8.15, 5.6, 8]}, "faces": {"up": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "down": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "north": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "south": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "east": {"uv": [4, 0, 8, 4], "texture": "#petal"}, "west": {"uv": [4, 0, 8, 4], "texture": "#petal"}}},
-    {"from": [11.55, 5.25, 7.5], "to": [12.7, 6, 8.5], "rotation": {"angle": 22.5, "axis": "z", "origin": [8.15, 5.6, 8]}, "faces": {"up": {"uv": [8, 0, 12, 4], "texture": "#petal"}, "down": {"uv": [8, 0, 12, 4], "texture": "#petal"}, "north": {"uv": [8, 0, 12, 4], "texture": "#petal"}, "south": {"uv": [8, 0, 12, 4], "texture": "#petal"}, "east": {"uv": [8, 0, 12, 4], "texture": "#petal"}, "west": {"uv": [8, 0, 12, 4], "texture": "#petal"}}},
-    {"from": [7.1, 9.6, 7.1], "to": [8.9, 10.4, 8.9], "shade": false, "neoforge_data": {"block_light": 5, "sky_light": 5, "ambient_occlusion": false}, "faces": {"up": {"uv": [12, 0, 16, 4], "texture": "#petal"}, "down": {"uv": [12, 0, 16, 4], "texture": "#petal"}, "north": {"uv": [12, 0, 16, 4], "texture": "#petal"}, "south": {"uv": [12, 0, 16, 4], "texture": "#petal"}, "east": {"uv": [12, 0, 16, 4], "texture": "#petal"}, "west": {"uv": [12, 0, 16, 4], "texture": "#petal"}}},
-    {"from": [8.55, 10.1, 7.05], "to": [10, 10.95, 8.95], "shade": false, "neoforge_data": {"block_light": 7, "sky_light": 7, "ambient_occlusion": false}, "faces": {"up": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "down": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "north": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "south": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "east": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "west": {"uv": [0, 4, 4, 8], "texture": "#petal"}}},
-    {"from": [7.05, 10.1, 8.55], "to": [8.95, 10.95, 10], "shade": false, "neoforge_data": {"block_light": 7, "sky_light": 7, "ambient_occlusion": false}, "faces": {"up": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "down": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "north": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "south": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "east": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "west": {"uv": [0, 4, 4, 8], "texture": "#petal"}}},
-    {"from": [6, 10.1, 7.05], "to": [7.45, 10.95, 8.95], "shade": false, "neoforge_data": {"block_light": 7, "sky_light": 7, "ambient_occlusion": false}, "faces": {"up": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "down": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "north": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "south": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "east": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "west": {"uv": [0, 4, 4, 8], "texture": "#petal"}}},
-    {"from": [7.05, 10.1, 6], "to": [8.95, 10.95, 7.45], "shade": false, "neoforge_data": {"block_light": 7, "sky_light": 7, "ambient_occlusion": false}, "faces": {"up": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "down": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "north": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "south": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "east": {"uv": [0, 4, 4, 8], "texture": "#petal"}, "west": {"uv": [0, 4, 4, 8], "texture": "#petal"}}},
-    {"from": [10, 10.5, 6.425], "to": [11.8, 11.55, 9.575], "shade": false, "neoforge_data": {"block_light": 8, "sky_light": 8, "ambient_occlusion": false}, "faces": {"up": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "down": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "north": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "south": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "east": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "west": {"uv": [4, 4, 8, 8], "texture": "#petal"}}},
-    {"from": [6.425, 10.5, 10], "to": [9.575, 11.55, 11.8], "shade": false, "neoforge_data": {"block_light": 8, "sky_light": 8, "ambient_occlusion": false}, "faces": {"up": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "down": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "north": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "south": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "east": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "west": {"uv": [4, 4, 8, 8], "texture": "#petal"}}},
-    {"from": [4.2, 10.5, 6.425], "to": [6, 11.55, 9.575], "shade": false, "neoforge_data": {"block_light": 8, "sky_light": 8, "ambient_occlusion": false}, "faces": {"up": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "down": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "north": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "south": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "east": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "west": {"uv": [4, 4, 8, 8], "texture": "#petal"}}},
-    {"from": [6.425, 10.5, 4.2], "to": [9.575, 11.55, 6], "shade": false, "neoforge_data": {"block_light": 8, "sky_light": 8, "ambient_occlusion": false}, "faces": {"up": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "down": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "north": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "south": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "east": {"uv": [4, 4, 8, 8], "texture": "#petal"}, "west": {"uv": [4, 4, 8, 8], "texture": "#petal"}}},
-    {"from": [10.2, 11.56, 7.77], "to": [11.67, 11.71, 8.23], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "down": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "north": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "south": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "east": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "west": {"uv": [4, 8, 8, 12], "texture": "#petal"}}},
-    {"from": [7.77, 11.56, 10.2], "to": [8.23, 11.71, 11.67], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "down": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "north": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "south": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "east": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "west": {"uv": [4, 8, 8, 12], "texture": "#petal"}}},
-    {"from": [4.33, 11.56, 7.77], "to": [5.8, 11.71, 8.23], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "down": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "north": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "south": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "east": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "west": {"uv": [4, 8, 8, 12], "texture": "#petal"}}},
-    {"from": [7.77, 11.56, 4.33], "to": [8.23, 11.71, 5.8], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "down": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "north": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "south": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "east": {"uv": [4, 8, 8, 12], "texture": "#petal"}, "west": {"uv": [4, 8, 8, 12], "texture": "#petal"}}},
-    {"from": [11.8, 11.04, 6.87], "to": [12.72, 12.1, 9.13], "shade": false, "neoforge_data": {"block_light": 11, "sky_light": 11, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "down": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "north": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "south": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "east": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "west": {"uv": [8, 4, 12, 8], "texture": "#petal"}}},
-    {"from": [6.87, 11.04, 11.8], "to": [9.13, 12.1, 12.72], "shade": false, "neoforge_data": {"block_light": 11, "sky_light": 11, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "down": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "north": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "south": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "east": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "west": {"uv": [8, 4, 12, 8], "texture": "#petal"}}},
-    {"from": [3.28, 11.04, 6.87], "to": [4.2, 12.1, 9.13], "shade": false, "neoforge_data": {"block_light": 11, "sky_light": 11, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "down": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "north": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "south": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "east": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "west": {"uv": [8, 4, 12, 8], "texture": "#petal"}}},
-    {"from": [6.87, 11.04, 3.28], "to": [9.13, 12.1, 4.2], "shade": false, "neoforge_data": {"block_light": 11, "sky_light": 11, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "down": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "north": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "south": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "east": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "west": {"uv": [8, 4, 12, 8], "texture": "#petal"}}},
-    {"from": [12.72, 11.66, 7.44], "to": [13.2, 12.4, 8.56], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "down": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "north": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "south": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "east": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "west": {"uv": [8, 8, 12, 12], "texture": "#petal"}}},
-    {"from": [7.44, 11.66, 12.72], "to": [8.56, 12.4, 13.2], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "down": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "north": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "south": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "east": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "west": {"uv": [8, 8, 12, 12], "texture": "#petal"}}},
-    {"from": [2.8, 11.66, 7.44], "to": [3.28, 12.4, 8.56], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "down": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "north": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "south": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "east": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "west": {"uv": [8, 8, 12, 12], "texture": "#petal"}}},
-    {"from": [7.44, 11.66, 2.8], "to": [8.56, 12.4, 3.28], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "down": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "north": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "south": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "east": {"uv": [8, 8, 12, 12], "texture": "#petal"}, "west": {"uv": [8, 8, 12, 12], "texture": "#petal"}}},
-    {"from": [9.15, 10.84, 7.1], "to": [10.31, 12.19, 8.9], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 10, "sky_light": 10, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "down": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "north": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "south": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "east": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "west": {"uv": [8, 12, 12, 16], "texture": "#petal"}}},
-    {"from": [7.1, 10.84, 9.15], "to": [8.9, 12.19, 10.31], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 10, "sky_light": 10, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "down": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "north": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "south": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "east": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "west": {"uv": [8, 12, 12, 16], "texture": "#petal"}}},
-    {"from": [5.69, 10.84, 7.1], "to": [6.85, 12.19, 8.9], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 10, "sky_light": 10, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "down": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "north": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "south": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "east": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "west": {"uv": [8, 12, 12, 16], "texture": "#petal"}}},
-    {"from": [7.1, 10.84, 5.69], "to": [8.9, 12.19, 6.85], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 10, "sky_light": 10, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "down": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "north": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "south": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "east": {"uv": [8, 12, 12, 16], "texture": "#petal"}, "west": {"uv": [8, 12, 12, 16], "texture": "#petal"}}},
-    {"from": [10.31, 11.68, 7.2], "to": [11.15, 13.23, 8.8], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 12, "sky_light": 12, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "down": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "north": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "south": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "east": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "west": {"uv": [8, 4, 12, 8], "texture": "#petal"}}},
-    {"from": [7.2, 11.68, 10.31], "to": [8.8, 13.23, 11.15], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 12, "sky_light": 12, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "down": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "north": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "south": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "east": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "west": {"uv": [8, 4, 12, 8], "texture": "#petal"}}},
-    {"from": [4.85, 11.68, 7.2], "to": [5.69, 13.23, 8.8], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 12, "sky_light": 12, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "down": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "north": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "south": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "east": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "west": {"uv": [8, 4, 12, 8], "texture": "#petal"}}},
-    {"from": [7.2, 11.68, 4.85], "to": [8.8, 13.23, 5.69], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 12, "sky_light": 12, "ambient_occlusion": false}, "faces": {"up": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "down": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "north": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "south": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "east": {"uv": [8, 4, 12, 8], "texture": "#petal"}, "west": {"uv": [8, 4, 12, 8], "texture": "#petal"}}},
-    {"from": [10.46, 13.23, 7.58], "to": [11.08, 13.59, 8.42], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "down": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "north": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "south": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "east": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "west": {"uv": [0, 8, 4, 12], "texture": "#petal"}}},
-    {"from": [7.58, 13.23, 10.46], "to": [8.42, 13.59, 11.08], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "down": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "north": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "south": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "east": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "west": {"uv": [0, 8, 4, 12], "texture": "#petal"}}},
-    {"from": [4.92, 13.23, 7.58], "to": [5.54, 13.59, 8.42], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "down": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "north": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "south": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "east": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "west": {"uv": [0, 8, 4, 12], "texture": "#petal"}}},
-    {"from": [7.58, 13.23, 4.92], "to": [8.42, 13.59, 5.54], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "down": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "north": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "south": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "east": {"uv": [0, 8, 4, 12], "texture": "#petal"}, "west": {"uv": [0, 8, 4, 12], "texture": "#petal"}}},
-    {"from": [7.29, 10.68, 7.29], "to": [8.71, 11.48, 8.71], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [0, 12, 4, 16], "texture": "#petal"}, "down": {"uv": [0, 12, 4, 16], "texture": "#petal"}, "north": {"uv": [0, 12, 4, 16], "texture": "#petal"}, "south": {"uv": [0, 12, 4, 16], "texture": "#petal"}, "east": {"uv": [0, 12, 4, 16], "texture": "#petal"}, "west": {"uv": [0, 12, 4, 16], "texture": "#petal"}}},
-    {"from": [7.29, 12.1, 7.29], "to": [8.71, 13.52, 8.71], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [4, 12, 8, 16], "texture": "#petal"}, "down": {"uv": [4, 12, 8, 16], "texture": "#petal"}, "north": {"uv": [4, 12, 8, 16], "texture": "#petal"}, "south": {"uv": [4, 12, 8, 16], "texture": "#petal"}, "east": {"uv": [4, 12, 8, 16], "texture": "#petal"}, "west": {"uv": [4, 12, 8, 16], "texture": "#petal"}}},
-    {"from": [7.64, 13.52, 7.64], "to": [8.36, 14.09, 8.36], "rotation": {"angle": 45, "axis": "y", "origin": [8, 0, 8]}, "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [4, 12, 8, 16], "texture": "#petal"}, "down": {"uv": [4, 12, 8, 16], "texture": "#petal"}, "north": {"uv": [4, 12, 8, 16], "texture": "#petal"}, "south": {"uv": [4, 12, 8, 16], "texture": "#petal"}, "east": {"uv": [4, 12, 8, 16], "texture": "#petal"}, "west": {"uv": [4, 12, 8, 16], "texture": "#petal"}}},
-    {"from": [2.5, 12.94, 8.34], "to": [3.16, 13.6, 9], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [12, 12, 16, 16], "texture": "#petal"}, "down": {"uv": [12, 12, 16, 16], "texture": "#petal"}, "north": {"uv": [12, 12, 16, 16], "texture": "#petal"}, "south": {"uv": [12, 12, 16, 16], "texture": "#petal"}, "east": {"uv": [12, 12, 16, 16], "texture": "#petal"}, "west": {"uv": [12, 12, 16, 16], "texture": "#petal"}}},
-    {"from": [12.63, 12.93, 6.81], "to": [13.37, 13.67, 7.55], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [12, 8, 16, 12], "texture": "#petal"}, "down": {"uv": [12, 8, 16, 12], "texture": "#petal"}, "north": {"uv": [12, 8, 16, 12], "texture": "#petal"}, "south": {"uv": [12, 8, 16, 12], "texture": "#petal"}, "east": {"uv": [12, 8, 16, 12], "texture": "#petal"}, "west": {"uv": [12, 8, 16, 12], "texture": "#petal"}}},
-    {"from": [8.66, 13, 12.64], "to": [9.22, 13.56, 13.2], "shade": false, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": false}, "faces": {"up": {"uv": [12, 12, 16, 16], "texture": "#petal"}, "down": {"uv": [12, 12, 16, 16], "texture": "#petal"}, "north": {"uv": [12, 12, 16, 16], "texture": "#petal"}, "south": {"uv": [12, 12, 16, 16], "texture": "#petal"}, "east": {"uv": [12, 12, 16, 16], "texture": "#petal"}, "west": {"uv": [12, 12, 16, 16], "texture": "#petal"}}}
+    {
+      "from": [7.45, 0, 8],
+      "to": [8.55, 10.15, 8],
+      "rotation": { "origin": [8, 8, 8], "axis": "y", "angle": 45 },
+      "shade": false,
+      "faces": {
+        "north": { "uv": [16, 8, 15, 16], "texture": "#flower" },
+        "south": { "uv": [15, 8, 16, 16], "texture": "#flower" }
+      }
+    },
+    {
+      "from": [8, 0, 7.45],
+      "to": [8, 10.15, 8.55],
+      "rotation": { "origin": [8, 8, 8], "axis": "y", "angle": 45 },
+      "shade": false,
+      "faces": {
+        "east": { "uv": [16, 8, 15, 16], "texture": "#flower" },
+        "west": { "uv": [15, 8, 16, 16], "texture": "#flower" }
+      }
+    },
+    {
+      "from": [3.25, 3.75, 6.4],
+      "to": [8, 3.75, 9.6],
+      "rotation": { "origin": [8, 3.75, 8], "axis": "z", "angle": -45 },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [5, 5, 9, 8], "texture": "#flower" },
+        "down": { "uv": [5, 8, 9, 5], "texture": "#flower" }
+      }
+    },
+    {
+      "from": [8, 5.3, 6.3],
+      "to": [12.25, 5.3, 9.7],
+      "rotation": { "origin": [8, 5.3, 8], "axis": "z", "angle": 22.5 },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [0, 5, 4, 8], "texture": "#flower" },
+        "down": { "uv": [0, 8, 4, 5], "texture": "#flower" }
+      }
+    },
+    {
+      "from": [6.45, 2.4, 8],
+      "to": [9.55, 2.4, 11.7],
+      "rotation": { "origin": [8, 2.4, 8], "axis": "x", "angle": -45 },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [0, 5, 4, 8], "texture": "#flower", "rotation": 90 },
+        "down": { "uv": [0, 8, 4, 5], "texture": "#flower", "rotation": 270 }
+      }
+    },
+    {
+      "from": [5.55, 10.15, 2.6],
+      "to": [10.45, 10.15, 8],
+      "rotation": { "origin": [8, 10.15, 8], "axis": "x", "angle": 22.5 },
+      "shade": false,
+      "neoforge_data": { "block_light": 11, "sky_light": 11, "ambient_occlusion": false },
+      "faces": {
+        "up": { "uv": [0, 0, 5, 5], "texture": "#flower" },
+        "down": { "uv": [0, 5, 5, 0], "texture": "#flower" }
+      }
+    },
+    {
+      "from": [5.6, 10.15, 8],
+      "to": [10.4, 10.15, 13.15],
+      "rotation": { "origin": [8, 10.15, 8], "axis": "x", "angle": -22.5 },
+      "shade": false,
+      "neoforge_data": { "block_light": 11, "sky_light": 11, "ambient_occlusion": false },
+      "faces": {
+        "up": { "uv": [5, 0, 10, 5], "texture": "#flower", "rotation": 180 },
+        "down": { "uv": [5, 5, 10, 0], "texture": "#flower", "rotation": 180 }
+      }
+    },
+    {
+      "from": [2.35, 10.15, 5.5],
+      "to": [8, 10.15, 10.5],
+      "rotation": { "origin": [8, 10.15, 8], "axis": "z", "angle": -22.5 },
+      "shade": false,
+      "neoforge_data": { "block_light": 11, "sky_light": 11, "ambient_occlusion": false },
+      "faces": {
+        "up": { "uv": [10, 0, 15, 5], "texture": "#flower", "rotation": 270 },
+        "down": { "uv": [10, 5, 15, 0], "texture": "#flower", "rotation": 90 }
+      }
+    },
+    {
+      "from": [8, 10.15, 5.6],
+      "to": [13.25, 10.15, 10.4],
+      "rotation": { "origin": [8, 10.15, 8], "axis": "z", "angle": 45 },
+      "shade": false,
+      "neoforge_data": { "block_light": 11, "sky_light": 11, "ambient_occlusion": false },
+      "faces": {
+        "up": { "uv": [0, 0, 5, 5], "texture": "#flower", "rotation": 90 },
+        "down": { "uv": [0, 5, 5, 0], "texture": "#flower", "rotation": 270 }
+      }
+    },
+    {
+      "from": [6.75, 11.4, 6.75],
+      "to": [9.25, 11.4, 9.25],
+      "shade": false,
+      "neoforge_data": { "block_light": 14, "sky_light": 14, "ambient_occlusion": false },
+      "faces": {
+        "up": { "uv": [11, 5, 14, 8], "texture": "#flower" },
+        "down": { "uv": [11, 8, 14, 5], "texture": "#flower" }
+      }
+    }
   ]
 }
