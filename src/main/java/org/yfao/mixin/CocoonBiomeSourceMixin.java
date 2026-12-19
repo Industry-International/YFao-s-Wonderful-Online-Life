@@ -21,6 +21,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.yfao.worldgen.CocoonLandscape;
 import org.yfao.worldgen.CocoonWorldgen;
+import org.yfao.worldgen.ModBiomes;
+import org.yfao.worldgen.SpectatorSlopes;
 
 /** 气候替换无法保证成片宽度。包装原查询以保留 TerraBlender 的选择，并让定位和实际生成一致。 */
 @Mixin(MultiNoiseBiomeSource.class)
@@ -47,6 +49,9 @@ abstract class CocoonBiomeSourceMixin {
             if (biome.is(Biomes.PLAINS) && lookup != null) {
                 return Stream.of(biome, lookup.getOrThrow(CocoonWorldgen.BIOME), lookup.getOrThrow(CocoonWorldgen.EDGE));
             }
+            if (biome.is(ModBiomes.COMMENT_CANYON) && lookup != null) {
+                return Stream.of(biome, lookup.getOrThrow(ModBiomes.SPECTATOR_SLOPES));
+            }
             return Stream.of(biome);
         });
     }
@@ -57,6 +62,8 @@ abstract class CocoonBiomeSourceMixin {
         if (!wol$overworld) {
             return original;
         }
-        return CocoonLandscape.select(original, sampler, QuartPos.toBlock(x), QuartPos.toBlock(z));
+        Holder<Biome> land = CocoonLandscape.select(original, sampler, QuartPos.toBlock(x), QuartPos.toBlock(z));
+        return SpectatorSlopes.select(land, sampler, x, z,
+                (qx, qy, qz) -> query.call(qx, qy, qz, sampler).is(ModBiomes.COMMENT_CANYON));
     }
 }

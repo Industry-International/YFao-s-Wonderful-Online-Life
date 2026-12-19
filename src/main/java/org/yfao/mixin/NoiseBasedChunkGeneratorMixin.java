@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.yfao.worldgen.CommentCanyonTerrain;
+import org.yfao.worldgen.SpectatorSlopeTerrain;
 
 @Mixin(NoiseBasedChunkGenerator.class)
 abstract class NoiseBasedChunkGeneratorMixin {
@@ -25,6 +26,9 @@ abstract class NoiseBasedChunkGeneratorMixin {
                 && step == GenerationStep.Carving.AIR) {
             NoiseBasedChunkGenerator generator = (NoiseBasedChunkGenerator) (Object) this;
             CommentCanyonTerrain.shape(chunk, biomes, generator.getSeaLevel(), seed);
+            // 远处的轮廓直接问群系源。通过区域获取远处区块会与正在生成的区块互相等待。
+            SpectatorSlopeTerrain.shape(chunk, biomes, generator.getSeaLevel(), seed,
+                    generator.getBiomeSource(), random.sampler());
         }
     }
 }
