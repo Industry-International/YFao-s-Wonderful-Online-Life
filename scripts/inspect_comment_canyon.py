@@ -1,12 +1,14 @@
 """从已保存的主世界区块提取峡谷剖面和表面统计；复用服务端验收的 NBT 读取。"""
 import argparse
 import json
+from collections import deque
+from itertools import groupby
 from statistics import median
 from pathlib import Path
 
 import numpy as np
 
-from test_comment_canyon import AIR, BIOME, ROOT, SEED, World, generate, inspect, route, standing_decks
+from test_comment_canyon import AIR, BIOME, ROOT, SEED, World, generate
 
 ECHO = "yfaos_wonderful_online_life:echo_rock"
 
@@ -21,20 +23,24 @@ def section_values(container, size, minimum):
     return ((words[:, None] >> offsets) & ((1 << bits) - 1)).ravel()[:size].astype(np.int32)
 
 
-def load_window(world, x0, z0):
-    # 覆盖 Y=48..191。只考察岩壁附近，区分空气、陶瓦、回声岩及其他地表。
-    volume = np.zeros((144, 512, 512), dtype=np.uint8)
-    biome = np.zeros((36, 128, 128), dtype=bool)
+MIN_Y = -32
+MAX_Y = 191
+
+
+def load_window(world, x0, z0, size=512):
+    # 覆盖 Y=-32..191。只考察岩壁附近，区分空气、陶瓦、回声岩及其他地表。
+    volume = np.zeros((MAX_Y - MIN_Y + 1, size, size), dtype=np.uint8)
+    biome = np.zeros(((MAX_Y - MIN_Y + 1) // 4, size // 4, size // 4), dtype=bool)
     rocks = {}
-    for dz in range(32):
-        for dx in range(32):
+    for dz in range(size // 16):
+        for dx in range(size // 16):
             x, z = 16 * dx, 16 * dz
             chunk = world.chunk((x0 + x) // 16, (z0 + z) // 16)
             if chunk is None:
                 raise ValueError(f"区块未完整生成：{x0+x}, {z0+z}")
-            for sy in range(3, 12):
+            for sy in range(MIN_Y // 16, MAX_Y // 16 + 1):
                 section = chunk.get(sy, {})
-                y = 16 * (sy - 3)
+                y = 16 * sy - MIN_Y
                 if "biomes" in section:
                     b = section["biomes"]
                     flags = np.array([str(name) == BIOME for name in b["palette"]])
@@ -44,70 +50,92 @@ def load_window(world, x0, z0):
                 b = section["block_states"]
                 names = [str(entry["Name"]).removeprefix("minecraft:") for entry in b["palette"]]
                 values = np.array([0 if n in AIR else 2 if n.endswith("terracotta") else
-                                   3 if n == ECHO else 1 for n in names], dtype=np.uint8)
+                                   3 if n == ECHO else 4 if n in ("water", "lava") else 1 for n in names], dtype=np.uint8)
                 states = section_values(b, 4096, 4).reshape(16, 16, 16)
                 volume[y:y+16, z:z+16, x:x+16] = values[states]
                 if ECHO in names:
                     for iy, iz, ix in np.argwhere(values[states] == 3).tolist():
                         entry = b["palette"][int(states[iy, iz, ix])]["Properties"]
-                        rocks[(x0+x+ix, y+iy+48, z0+z+iz)] = (int(entry["reply"]), str(entry["facing"]))
+                        rocks[(x0+x+ix, y+iy+MIN_Y, z0+z+iz)] = (int(entry["reply"]), str(entry["facing"]))
     return volume, biome, rocks
 
 
-def routes(world, located, seed):
-    """统计所有完整窗口；把群系边缘、条件不足和断路分开。"""
-    lx, _, lz = located
-    left, top = (lx // 16 - 16) * 16, (lz // 16 - 16) * 16
+def routes(v, mask, origin):
+    """在真实岩面上搜索双向可走的路线，不假定谷线、层数、绝对 Y 或岩台周期。"""
+    x0, z0 = origin
+    walk = (v[:-3] == 2) & (v[1:-2] == 0) & (v[2:-1] == 0) & (v[3:] == 0)
+    cells = {(x+x0, y+MIN_Y, z+z0) for y, z, x in np.argwhere(walk & mask).tolist()}
     candidates = []
-    for center in range(left+23, left+489):
-        if (center + seed % 80) % 80:
+    for start in sorted(cells, key=lambda p: (p[1], p[0], p[2])):
+        if start[1] > 45:
+            break
+        if start not in cells:
             continue
-        for side in (1, -1):
-            for z0 in range(top+23, top+489):
-                if (z0 + seed % 80 + (10 if side < 0 else 0)) % 48:
-                    continue
-                if not any(world.biome(center + side*r, y, z0) == BIOME
-                           for r in (0, 8, 14, 20) for y in (69, 84, 96)):
-                    continue
-                levels = standing_decks(world, center, z0, side, 68)
-                path = route(world, center, z0, side, 68, levels) if all(levels) else None
-                chunks = {(x // 16, z // 16) for x, _, z, _ in path or []}
-                drop = max((a[1] - b[1] for a, b in zip(path, path[1:])), default=0) if path else None
-                candidates.append(dict(center=center, z=z0, side=side, decks=list(map(len, levels)),
-                                       steps=len(path) - 1 if path else None, chunks=len(chunks),
-                                       max_drop=drop, passed=len(chunks) >= 2 and drop <= 1))
-    return candidates
+        queue = deque([start])
+        cells.remove(start)
+        prev = {start: None}
+        highest = start
+        while queue:
+            x, y, z = queue.popleft()
+            if y > highest[1]:
+                highest = x, y, z
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                for dy in (0, 1, -1):
+                    neighbor = x + dx, y + dy, z + dz
+                    if neighbor in cells:
+                        cells.remove(neighbor)
+                        prev[neighbor] = x, y, z
+                        queue.append(neighbor)
+        if len(prev) < 32:
+            continue
+        path = []
+        point = highest
+        while point is not None:
+            path.append(point)
+            point = prev[point]
+        chunks = len({(x//16, z//16) for x, _, z in path})
+        drop = highest[1] - start[1]
+        # 沿实际路线走过至少五格的等高段计为平台；排除谷底并对相同高度去重。
+        shelves = sorted({y for y, run in groupby(path, key=lambda p: p[1])
+                          if y >= start[1] + 4 and len(list(run)) >= 5})
+        passed = highest[1] >= 60 and drop >= 50 and chunks >= 2 and len(shelves) >= 4
+        candidates.append(dict(bottom=start, entry=highest, shelves=shelves, depth=drop, chunks=chunks,
+                               max_step=max(abs(a[1]-b[1]) for a, b in zip(path, path[1:])) if drop else 0,
+                               steps=len(path)-1, passed=passed, path=path))
+    return sorted(candidates, key=lambda row: (row["passed"], row["depth"]), reverse=True)
 
 
 def analyse(run):
     data = json.loads((run / "sample.json").read_text(encoding="utf8"))
-    x, _, z = data["located"]
     seed = data["seed"]
-    x0, z0 = (x // 16 - 16) * 16, (z // 16 - 16) * 16
+    x0 = min(box[0] for box in data["boxes"])
+    z0 = min(box[1] for box in data["boxes"])
+    size = max(box[2] for box in data["boxes"]) - x0 + 1
+    if x0 % 16 or z0 % 16 or size != max(box[3] for box in data["boxes"]) - z0 + 1 or size not in (256, 512):
+        raise ValueError("只接受区块对齐的 256 或 512 格方形样本")
     world = World(run / "canyon" / "region")
-    v, b, rocks = load_window(world, x0, z0)
-    zz, xx = np.indices((512, 512))
-    rock = (v == 2)
-    solid = (v == 1) | rock
-    surface = 191 - np.argmax(solid[::-1], axis=0)
-    # 取样底以下的深洞按无有效地面处理，不能把全空列误记成最高层。
+    v, b, rocks = load_window(world, x0, z0, size)
+    zz, xx = np.indices((size, size))
+    rock = v == 2
+    solid = (v != 0) & (v != 3)
+    surface = MAX_Y - np.argmax(solid[::-1], axis=0)
     valid = solid.any(axis=0) & ~solid[-1]
-    surface[~valid] = 48
-    mask = b[np.clip((surface - 48) // 4, 0, 35), zz // 4, xx // 4]
-    mask &= valid
-    distance = abs((xx + x0 + seed % 80 + 40) % 80 - 40)
-    wall = mask & (distance >= 16) & (distance <= 23)
-    # 没有设计岩台的外壁，寻找按整形厚度悬在空气上的四层陶瓦。
-    caps = wall & (surface >= 78) & (surface <= 92)
+    surface[~valid] = MIN_Y
+    # 被下切的谷底可能属于洞穴群系；固定 Y 也会漏掉高地。查询整列地上群系。
+    mask = b[(64-MIN_Y)//4:].any(axis=0)[zz//4, xx//4] & valid
+    top = surface - MIN_Y
+    active = mask & rock[top, zz, xx]
+    # 悬挑和天然洞穴也能命中，保留坐标供人工复核。
+    caps = active & (top >= 4)
     for n in range(4):
-        caps &= rock[surface-48-n, zz, xx]
-    caps &= v[surface-52, zz, xx] == 0
+        caps &= rock[top-n, zz, xx]
+    caps &= v[top-4, zz, xx] == 0
     groups = complete = 0
     for (rx, ry, rz), (reply, facing) in rocks.items():
         if reply != 0:
             continue
         step = 1 if facing == "east" else -1
-        if not (x0 <= rx-3*step < x0+512 and z0+4 <= rz < z0+506):
+        if not (x0 <= rx-3*step < x0+size and z0+4 <= rz < z0+size-6):
             continue
         groups += 1
         if (rocks.get((rx-step, ry-5, rz+6)) == (1, facing)
@@ -115,12 +143,11 @@ def analyse(run):
             complete += 1
     cliffs = seams = 0
     largest = (0, None)
-    active = mask & (distance <= 23) & rock[surface-48, zz, xx]
     for axis in (0, 1):
         dz, dx = int(axis == 0), int(axis == 1)
         diff = abs(np.diff(surface, axis=axis))
         near = active | np.roll(active, -1, axis=axis)
-        sel = (slice(None, 512-dz), slice(None, 512-dx))
+        sel = (slice(None, size-dz), slice(None, size-dx))
         valid_pair = valid & np.roll(valid, -1, axis=axis)
         delta = np.where((near & valid_pair)[sel], diff, 0)
         cliffs += int((delta >= 10).sum())
@@ -129,28 +156,23 @@ def analyse(run):
         if delta[iz, ix] > largest[0]:
             largest = (int(delta[iz, ix]), [x0+ix, z0+iz, dx, dz])
     examples = [[ix+x0, int(surface[iz, ix]), iz+z0] for iz, ix in np.argwhere(caps)[:8].tolist()]
-    paths = routes(world, data["located"], seed)
-    stats = dict(seed=seed, origin=[x0, z0], canyon=int(mask.sum()), caps=int(caps.sum()), examples=examples,
-                 cliffs=cliffs, seams=seams, largest=largest, full=complete, upper=groups, rock_count=len(rocks))
-    stats["candidates"] = len(paths)
+    paths = routes(v, mask, (x0, z0))
+    stats = dict(seed=seed, origin=[x0, z0], size=size, canyon=int(mask.sum()), caps=int(caps.sum()),
+                 examples=examples, cliffs=cliffs, seams=seams, largest=largest, full=complete, upper=groups,
+                 rock_count=len(rocks), candidates=len(paths), located=data["located"], seconds=data["seconds"])
     stats["pass"] = sum(row["passed"] for row in paths)
-    stats["located"] = data["located"]
-    stats["seconds"] = data["seconds"]
     stats["rocks"] = sorted([*xyz, *state] for xyz, state in rocks.items())
+    stats["longest_drop"] = max((row["depth"] for row in paths), default=0)
+    if seed == SEED:
+        stats["reference"] = bool(stats["pass"] and complete and complete == groups and len(rocks) == 3 * complete)
+        (run / "route-12345.json").write_text(json.dumps(paths[0] if paths else {}, indent=2), encoding="utf8")
     (run / "routes.json").write_text(json.dumps(paths, indent=2), encoding="utf8")
     np.savez_compressed(run/'surface.npz', height=surface.astype(np.int16), mask=mask, caps=caps, volume=v)
-    if seed == SEED:
-        try:
-            baseline = inspect(world, data["located"])
-            stats["reference"] = True
-        except RuntimeError as exc:
-            baseline = {"error": str(exc)}
-            stats["reference"] = False
-        (run / "route-12345.json").write_text(json.dumps(baseline, ensure_ascii=False, indent=2), encoding="utf8")
     (run/'surface.json').write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf8")
     print(run, {k: v for k, v in stats.items() if k not in ("examples", "rocks")}, flush=True)
     world.chunk.cache_clear()
     world.block.cache_clear()
+    return stats
 
 
 def compare(before, after, reverse):
@@ -158,13 +180,15 @@ def compare(before, after, reverse):
     def read(folder, filename):
         return json.loads((folder / filename).read_text(encoding="utf8"))
 
-    def passed(folder):
-        return {(r["center"], r["z"], r["side"]) for r in read(folder, "routes.json") if r["passed"]}
-
     a, b = (read(folder, "surface.json") for folder in (before, after))
-    if a["seed"] != b["seed"] or a["located"] != b["located"] or a["origin"] != b["origin"]:
+    if a["seed"] != b["seed"] or a["located"] != b["located"] or a["origin"] != b["origin"] or a["size"] != b["size"]:
         raise ValueError("种子或定位不同，无法逐列对照")
-    lost = sorted(passed(before) - passed(after))
+    # 最低可达点可能因流体或滴水石改变。逐格复查旧路线，不用终点代替通行性。
+    current = World(after / "canyon" / "region")
+    lost = [row["bottom"] for row in read(before, "routes.json")
+            if row["passed"] and not all(current.stands(*p) for p in row["path"])]
+    current.block.cache_clear()
+    current.chunk.cache_clear()
     missing = sorted(set(map(tuple, a["rocks"])) - set(map(tuple, b["rocks"])))
     result = {"seed": a["seed"], "lost_paths": lost, "lost_rocks": missing}
     for key in ("caps", "cliffs", "seams", "pass", "candidates", "full", "upper", "seconds"):
@@ -192,7 +216,7 @@ def benchmark(output, baseline):
         for label, project in (("before", baseline), ("after", ROOT)):
             run = output / f"{label}-{iteration + 1}"
             run.mkdir(parents=True, exist_ok=False)
-            generate(run, survey=True, project=project, first_batch=True)
+            generate(run, project=project, first_batch=True)
             sample = json.loads((run / "sample.json").read_text(encoding="utf8"))
             if sample["retries"] or sample["boxes"] != [[-5184, -4608, -4929, -4353]]:
                 raise RuntimeError(f"重试或定位偏移，计时无效：{run}")
@@ -209,6 +233,7 @@ def main():
     fresh = actions.add_parser("generate", help="每个种子创建独立专用服存档，并在停服后分析")
     fresh.add_argument("output", type=Path)
     fresh.add_argument("--seeds", nargs="+", type=int, default=[SEED, 0, 42, -12345, 20261220])
+    fresh.add_argument("--corner", nargs=2, type=int, metavar=("X", "Z"), help="指定 256 格取样窗口西北角")
     fresh.add_argument("--project", type=Path, default=ROOT, help="生成所用代码的仓库目录")
     fresh.add_argument("--reverse", action="store_true", help="反转加载批次")
     scan = actions.add_parser("analyse", help="只读取已有存档并重新生成报告")
@@ -222,10 +247,16 @@ def main():
     bench.add_argument("--baseline", type=Path, required=True)
     args = parser.parse_args()
     if args.action == "generate":
+        box = None
+        if args.corner:
+            x, z = args.corner
+            if x % 16 or z % 16:
+                parser.error("窗口西北角必须对齐区块")
+            box = (x, z, x + 255, z + 255)
         for seed in args.seeds:
             run = args.output.resolve() / str(seed)
             run.mkdir(parents=True, exist_ok=False)
-            generate(run, seed, survey=True, reverse=args.reverse, project=args.project.resolve())
+            generate(run, seed, reverse=args.reverse, project=args.project.resolve(), sample_box=box)
             analyse(run)
     elif args.action == "analyse":
         for run in args.runs:
