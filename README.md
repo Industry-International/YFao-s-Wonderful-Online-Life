@@ -40,7 +40,9 @@
 
 ### 评论区峡谷：往下翻，还有回复
 
-在峡谷里找一组高低错落的回声岩。空手右键最上方的那块，往下看：下面两块会依次亮起，响起不同音高的回声。
+在峡谷里找一组高低错落的回声岩，等它们都熄灭后，空手右键最上面那块。中层和下层会依次亮起，响起不同音高的回声。够不着？拿回声石对准岩壁右键投掷。击中方块时，只有落点三格内最近的回声岩会回应。若它正在发亮，等它熄灭再试。
+
+**地形试玩**：`main` 的 `f90f906` 版本按三层岩台生成。[多层岩台与起伏谷床](https://github.com/Industry-International/YFao-s-Wonderful-Online-Life/blob/752d84190581fd9cf8a625ef7a27fb481d2f838c/docs/COMMENT_CANYON_TERRAIN.md)和[围观坡地](https://github.com/Industry-International/YFao-s-Wonderful-Online-Life/blob/752d84190581fd9cf8a625ef7a27fb481d2f838c/docs/SPECTATOR_SLOPES.md)的路线与定位命令适用于开发分支 `feat/10-spectator-slopes`（`752d841`）。请用该版本新建普通主世界复测。
 
 ### 地面谏言：前方有水，信不信由你
 

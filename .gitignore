@@ -33,6 +33,9 @@ replay_pid*
 /.project
 /.factorypath
 
+# 本地项目交接记录
+/PROJECT_STATE.md
+
 # 个人配置与签名文件；共享 Gradle 属性和环境变量示例保留在版本库
 /local.properties
 .env
