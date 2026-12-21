@@ -32,6 +32,7 @@ public final class EchoRockComments {
     private static final long THROW_COMMENT_MILLIS = 6_000;
     private static final int TEXT_WIDTH = 124;
     private static final String COMMENT_KEY = "comment.yfaos_wonderful_online_life.echo_rock.";
+    private static final int THREAD_COUNT = 10;
 
     private static ClientLevel openLevel;
     private static BlockPos openPos;
@@ -39,6 +40,11 @@ public final class EchoRockComments {
     private static boolean handledPress;
 
     private EchoRockComments() {}
+
+    /** 只查询当前世界的回复位置，右键与投掷打开的卡片共用同一避让规则。 */
+    static boolean isOpenNear(ClientLevel level, Vec3 position, double radius) {
+        return openLevel == level && openPos != null && openPos.closerToCenterThan(position, radius);
+    }
 
     /** 投掷可以探测到八格以外的岩台，回复按时关闭。 */
     public static void openFromThrow(BlockPos pos) {
@@ -99,7 +105,7 @@ public final class EchoRockComments {
             return;
         }
 
-        String key = COMMENT_KEY + state.getValue(EchoRockBlock.REPLY);
+        String key = COMMENT_KEY + threadIndex(openPos, state) + "." + state.getValue(EchoRockBlock.REPLY);
         Font font = client.font;
         FormattedCharSequence title = Component.translatable(key + ".title").getVisualOrderText();
         List<FormattedCharSequence> body = font.split(Component.translatable(key + ".body"), TEXT_WIDTH);
@@ -144,6 +150,16 @@ public final class EchoRockComments {
             PoseStack pose, MultiBufferSource buffer, Font.DisplayMode displayMode) {
         font.drawInBatch(text, -font.width(text) / 2.0F, y, color, false, pose.last().pose(),
                 buffer, displayMode, 0, LightTexture.FULL_BRIGHT);
+    }
+
+    private static int threadIndex(BlockPos pos, BlockState state) {
+        int facing = state.getValue(EchoRockBlock.FACING).getStepX();
+        BlockPos root = switch (state.getValue(EchoRockBlock.REPLY)) {
+            case 1 -> pos.offset(facing, 5, -6);
+            case 2 -> pos.offset(facing * 3, 10, 4);
+            default -> pos;
+        };
+        return Math.floorMod(root.hashCode(), THREAD_COUNT);
     }
 
     private static void close() {

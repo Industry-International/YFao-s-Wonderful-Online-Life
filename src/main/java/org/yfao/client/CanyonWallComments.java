@@ -26,6 +26,7 @@ public final class CanyonWallComments {
     private static final int SPACING = 32;
     private static final int SUMMARY_RANGE = 32;
     private static final int FLOOR_RANGE = 9;
+    private static final int WALL_COMMENT_COUNT = 30;
     private static final String COMMENT_KEY = "comment.yfaos_wonderful_online_life.canyon_wall.";
     private static final String DECK_KEY = "comment.yfaos_wonderful_online_life.canyon_deck.";
     // 坐标相对于中层回声岩，横向正值朝岩壁内侧。按顺序对应组内短评。
@@ -77,7 +78,7 @@ public final class CanyonWallComments {
                         if (hasClearView(level, sample, x, y, z, facing)) {
                             double edge = facing > 0 ? x + 3.25 : x - 2.25;
                             visible.add(new Comment(new Vec3(edge, y + 0.65, z + 0.5),
-                                    facing, COMMENT_KEY + (row * 2 + (facing > 0 ? 1 : 0))));
+                                    facing, COMMENT_KEY + wallCommentIndex(x, y, z, row, facing)));
                         }
                     }
                 }
@@ -85,6 +86,14 @@ public final class CanyonWallComments {
         }
         comments = visible;
         decks = findDecks(level, player, floor + 11, sample);
+    }
+
+    private static int wallCommentIndex(int x, int y, int z, int row, int facing) {
+        int hash = x * 0x45D9F3B ^ y * 0x27D4EB2D ^ z * 0x165667B1 ^ row * 0x9E3779B9 ^ facing;
+        hash ^= hash >>> 16;
+        hash *= 0x7FEB352D;
+        hash ^= hash >>> 15;
+        return Math.floorMod(hash, WALL_COMMENT_COUNT);
     }
 
     private static List<Deck> findDecks(ClientLevel level, BlockPos player, int y, BlockPos.MutableBlockPos sample) {
@@ -184,7 +193,8 @@ public final class CanyonWallComments {
         CommentGroup nearest = null;
         double nearestDistance = FLOOR_RANGE * FLOOR_RANGE;
         for (Deck deck : decks) {
-            if (deck.summary() != null && !deck.groups().isEmpty()) {
+            if (deck.summary() != null && !deck.groups().isEmpty()
+                    && !EchoRockComments.isOpenNear(client.level, deck.summary(), FLOOR_RANGE)) {
                 Vec3 offset = deck.summary().subtract(camera);
                 if (offset.x * deck.inward() > 0 && offset.lengthSqr() <= SUMMARY_RANGE * SUMMARY_RANGE) {
                     draw(event, pose, font, buffer, offset, 0.052F, -10, DECK_KEY + "summary.title", 0xFFFFDA93);
@@ -199,7 +209,8 @@ public final class CanyonWallComments {
                 }
             }
         }
-        if (nearest != null) {
+        // 先选最近的一组再避让，避免另一组短评顶替；关闭回复后下一帧即可恢复。
+        if (nearest != null && !EchoRockComments.isOpenNear(client.level, nearest.center(), FLOOR_RANGE)) {
             for (Comment line : nearest.lines()) {
                 Vec3 offset = line.position().subtract(camera);
                 float scale = Math.min(0.023F, (float) offset.length() * 0.007F);
