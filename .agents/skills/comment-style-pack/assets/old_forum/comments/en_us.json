@@ -1,0 +1,318 @@
+{
+  "canyon_wall": [
+    "Waiting for the OP to update.",
+    "The image host is down. Anyone save the pictures?",
+    "Saving a spot. Pictures tonight.",
+    "Last edited by the OP.",
+    "Why is the OP's avatar gray again?",
+    "Can we still check in here?",
+    "The oldest link in my bookmarks.",
+    "Can you link the original thread?",
+    "Please read the first post before replying.",
+    "That old link still works.",
+    "The OP said “soon” three years ago.",
+    "New page. Here's the index again.",
+    "I've seen that forum signature before.",
+    "I posted the backup in the pinned thread.",
+    "The password hint is the moderator's cat.",
+    "Dug up another reply from way back.",
+    "This is the reply quoted above.",
+    "Server maintenance tonight.",
+    "Does the guide in the second post still work?",
+    "Moderator passing through. Featured this for you.",
+    "I finally recovered my old account.",
+    "Stop bumping. The OP went to bed.",
+    "There's a broken attachment on this page.",
+    "Longtime member checking in.",
+    "The OP added clarification to the first post.",
+    "I read this before the forum moved.",
+    "Does anyone remember the old banner?",
+    "After all that searching, it was on page three.",
+    "This reply took ten years to go through.",
+    "Wait for the server light to turn green before refreshing."
+  ],
+  "canyon_popup": [
+    {
+      "name": "Dialing In",
+      "body": "Two more minutes until I'm online. Please don't use the phone yet."
+    },
+    {
+      "name": "Night Moderator",
+      "body": "Night mode is on. You can still post."
+    },
+    {
+      "name": "Thread Mover",
+      "body": "The index is updated. Old threads are linked in the pinned post."
+    },
+    {
+      "name": "One Last Refresh",
+      "body": "One more refresh. If there's a reply, I'm logging off."
+    },
+    {
+      "name": "Old Image Host",
+      "body": "Found one of the missing thumbnails today."
+    },
+    {
+      "name": "Page Six Regular",
+      "body": "The good reply is on page six. Always has been."
+    },
+    {
+      "name": "Borrowed Pen",
+      "body": "Borrowing the first post's layout for the guide I'm writing."
+    },
+    {
+      "name": "Cat on Keyboard",
+      "body": "That blank reply was the cat."
+    },
+    {
+      "name": "Timestamp Collector",
+      "body": "The server clock is two minutes slow."
+    },
+    {
+      "name": "Reply Draft",
+      "body": "Found a reply I never sent five years ago."
+    },
+    {
+      "name": "Link Repairer",
+      "body": "Use the archived URL to open the original thread."
+    },
+    {
+      "name": "Green Light Lobby",
+      "body": "The server room says to give it another minute."
+    },
+    {
+      "name": "Moderator on Duty",
+      "body": "We're sorting old threads this weekend. Volunteers welcome."
+    },
+    {
+      "name": "Handwritten Signature",
+      "body": "I switched back to my old signature. I like the handwritten one."
+    },
+    {
+      "name": "Pictures on Three",
+      "body": "The pictures are back. I attached them this time."
+    },
+    {
+      "name": "Old Buttons",
+      "body": "Who remembers the old blue reply button?"
+    },
+    {
+      "name": "Attachment Keeper",
+      "body": "Downloads are slow while the mirror syncs."
+    },
+    {
+      "name": "Eight Years Waiting",
+      "body": "The OP came online today. Their avatar lit up."
+    },
+    {
+      "name": "Water Cooler",
+      "body": "Someone left the server room key on the water cooler."
+    },
+    {
+      "name": "Guest Account",
+      "body": "Finally registered. Starting my check-in streak today."
+    },
+    {
+      "name": "Moderator Notes",
+      "body": "We merged three duplicate help threads this week."
+    },
+    {
+      "name": "Nested Quote",
+      "body": "Collapse the quotes. My reply is at the bottom."
+    },
+    {
+      "name": "Paper Backup",
+      "body": "I printed that guide. It should be tucked inside a book."
+    },
+    {
+      "name": "Account Recovery",
+      "body": "If the email doesn't arrive, check your spam folder."
+    },
+    {
+      "name": "Slow Browser",
+      "body": "The images haven't loaded. The text makes sense on its own."
+    },
+    {
+      "name": "Archive Patrol",
+      "body": "If you're reviving an old thread, bring an update."
+    },
+    {
+      "name": "Server Room Shift",
+      "body": "The restart is done. You can come back now."
+    },
+    {
+      "name": "Blue Border",
+      "body": "The old theme's preview is in the gallery."
+    },
+    {
+      "name": "Text Reply",
+      "body": "No screenshots, so I typed the steps again."
+    },
+    {
+      "name": "Last Page Reader",
+      "body": "I reached the final page. Anyone still here?"
+    }
+  ],
+  "echo_rock": [
+    [
+      {
+        "title": "Original image?",
+        "body": "The image in the first post won't load. Did anyone save it?"
+      },
+      {
+        "title": "Local backup",
+        "body": "I have it somewhere. Let me check the old drive."
+      },
+      {
+        "title": "Image restored",
+        "body": "Added it to the original post. Thanks, second poster."
+      }
+    ],
+    [
+      {
+        "title": "Which way?",
+        "body": "Which fork do I take at the canyon entrance?"
+      },
+      {
+        "title": "Look for stairs",
+        "body": "Follow the path with the stone steps."
+      },
+      {
+        "title": "Found it",
+        "body": "Made it. I left a sign for the next traveler."
+      }
+    ],
+    [
+      {
+        "title": "Old thread",
+        "body": "Did this thread get renamed? I can't find my bookmark."
+      },
+      {
+        "title": "Check the index",
+        "body": "The pinned index still lists the old title."
+      },
+      {
+        "title": "Bookmark updated",
+        "body": "Found it. I'm keeping the old address here too."
+      }
+    ],
+    [
+      {
+        "title": "Word chain",
+        "body": "Today's word chain starts with disk."
+      },
+      {
+        "title": "My turn",
+        "body": "Disk goes to disk space."
+      },
+      {
+        "title": "Server room note",
+        "body": "Speaking of space, the attachment drive is almost full."
+      }
+    ],
+    [
+      {
+        "title": "Looking for a theme",
+        "body": "What was the old blue-gray theme called?"
+      },
+      {
+        "title": "Theme name",
+        "body": "It was called Night Shift. The preview in settings is broken."
+      },
+      {
+        "title": "Preview archived",
+        "body": "I uploaded a screenshot of the preview to the gallery."
+      }
+    ],
+    [
+      {
+        "title": "When is it back?",
+        "body": "What time does the maintenance notice say the server is back?"
+      },
+      {
+        "title": "Server room time",
+        "body": "Nine, but the server room clock is five minutes fast."
+      },
+      {
+        "title": "It's up now",
+        "body": "I just got in. The server list shows green."
+      }
+    ],
+    [
+      {
+        "title": "Account recovery",
+        "body": "I can't access my old email. What should I do?"
+      },
+      {
+        "title": "Check your profile",
+        "body": "See if the old profile lists a backup address."
+      },
+      {
+        "title": "Recovered",
+        "body": "The backup email still works. My avatar is still there."
+      }
+    ],
+    [
+      {
+        "title": "Taking a break",
+        "body": "I'll finish the guide this weekend. My keyboard needs fixing."
+      },
+      {
+        "title": "I'll add notes",
+        "body": "I'll list the steps I've already tried in order."
+      },
+      {
+        "title": "Merged into the guide",
+        "body": "Keyboard fixed. I added the steps from the second post."
+      }
+    ],
+    [
+      {
+        "title": "Anyone still here?",
+        "body": "I reached the last page and saw the last reply was a year ago."
+      },
+      {
+        "title": "Still here",
+        "body": "I come back once a week to clear broken links."
+      },
+      {
+        "title": "I'll help",
+        "body": "I made a list of original threads that need archiving."
+      }
+    ],
+    [
+      {
+        "title": "Night check-in",
+        "body": "It's one in the morning. First check-in tonight."
+      },
+      {
+        "title": "Just missed it",
+        "body": "I just clicked in and I'm already second."
+      },
+      {
+        "title": "Third and last",
+        "body": "Third here. Same time tomorrow."
+      }
+    ]
+  ],
+  "canyon_deck": {
+    "summary": {
+      "title": "Moderator notice",
+      "body": "Old threads are archived. New members, please read the pinned post."
+    },
+    "entry": [
+      "New here. Mind if I ask for directions?",
+      "The map is on page two of the pinned thread."
+    ],
+    "ridge": [
+      "When did the OP last update this?",
+      "I found the original. The image host is down.",
+      "I restored the images in this reply."
+    ],
+    "ramp": [
+      "Leaving a mark. I'll check back tomorrow.",
+      "That mark has been here three years.",
+      "OP here. I just recovered my password."
+    ]
+  }
+}

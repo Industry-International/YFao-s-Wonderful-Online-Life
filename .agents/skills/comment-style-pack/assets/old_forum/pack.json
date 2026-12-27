@@ -1,0 +1,6 @@
+{
+  "format_version": 1,
+  "name": "老论坛",
+  "description": "将评论区峡谷的文案换成老论坛的帖子、回帖和版务公告。",
+  "default_language": "zh_cn"
+}
